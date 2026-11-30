@@ -111,6 +111,7 @@ class UsedTireInventoryTests(TestCase):
         self.assertEqual(self.client.get(self.url, {'baslangic_tarihi': '2026-99-99'}).status_code, 200)
 
     def test_edit_updates_depot_and_quantity_in_summary(self):
+        UserProfile.objects.filter(user=self.user).update(role="admin")
         tire = self.tire(depo_konumu=None)
         response = self.client.post(reverse('dashboard:cikma_lastik_duzenle', args=[tire.pk]),
                                     {'depo_konumu': 'Merkez', 'adet': 3, 'durum': 'depolandi'})

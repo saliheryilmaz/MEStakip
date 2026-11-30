@@ -702,11 +702,11 @@
                         {% if not is_misafir %}
                         <td>
                             <div class="btn-group btn-group-sm" role="group">
-                                <button type="button" class="btn btn-success btn-sm" title="Sat" 
+                                <button data-admin-action type="button" class="btn btn-success btn-sm" title="Sat"
                                         data-bs-toggle="modal" data-bs-target="#satisModal{{ lastik.id }}">
                                     <i class="bi bi-currency-dollar"></i> Sat
                                 </button>
-                                <button type="button" class="btn btn-warning btn-sm" title="Düzenle"
+                                <button data-admin-action type="button" class="btn btn-warning btn-sm" title="Düzenle"
                                         data-edit-url="{% url 'dashboard:cikma_lastik_duzenle' lastik.id %}">
                                     <i class="bi bi-pencil"></i>
                                 </button>
@@ -714,7 +714,7 @@
                                         onclick="yazdir({{ lastik.id }}, '{{ lastik.ebat|escapejs }}', '{{ lastik.marka|escapejs }}', '{{ lastik.model|default:''|escapejs }}', '{{ lastik.get_mevsim_display|escapejs }}', '{{ lastik.aciklama|default:''|escapejs }}', '{{ lastik.diş_derinligi|default:''|escapejs }}', {{ lastik.adet }})">
                                     <i class="bi bi-printer"></i>
                                 </button>
-                                <button type="button" class="btn btn-danger btn-sm" title="Sil" 
+                                <button data-admin-action type="button" class="btn btn-danger btn-sm" title="Sil"
                                         data-delete-url="{% url 'dashboard:cikma_lastik_sil' lastik.id %}"
                                         data-confirm-message="Bu kaydı silmek istediğinizden emin misiniz?">
                                     <i class="bi bi-trash"></i>
@@ -811,11 +811,11 @@
                     
                     {% if not is_misafir %}
                     <div class="mobile-actions">
-                        <button type="button" class="btn btn-success btn-sm" 
+                        <button data-admin-action type="button" class="btn btn-success btn-sm"
                                 data-bs-toggle="modal" data-bs-target="#satisModal{{ lastik.id }}">
                             <i class="bi bi-currency-dollar"></i> Sat
                         </button>
-                        <button type="button" class="btn btn-warning btn-sm"
+                        <button data-admin-action type="button" class="btn btn-warning btn-sm"
                                 data-edit-url="{% url 'dashboard:cikma_lastik_duzenle' lastik.id %}">
                             <i class="bi bi-pencil"></i> Düzenle
                         </button>
@@ -823,7 +823,7 @@
                                 onclick="yazdir({{ lastik.id }}, '{{ lastik.ebat|escapejs }}', '{{ lastik.marka|escapejs }}', '{{ lastik.model|default:''|escapejs }}', '{{ lastik.get_mevsim_display|escapejs }}', '{{ lastik.aciklama|default:''|escapejs }}', '{{ lastik.diş_derinligi|default:''|escapejs }}', {{ lastik.adet }})">
                             <i class="bi bi-printer"></i> Yazdır
                         </button>
-                        <button type="button" class="btn btn-danger btn-sm" 
+                        <button data-admin-action type="button" class="btn btn-danger btn-sm"
                                 data-delete-url="{% url 'dashboard:cikma_lastik_sil' lastik.id %}"
                                 data-confirm-message="Bu kaydı silmek istediğinizden emin misiniz?">
                             <i class="bi bi-trash"></i> Sil
@@ -1035,7 +1035,7 @@
                 </h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form method="post" action="{% url 'dashboard:cikma_lastik_sat' lastik.id %}" id="satisForm{{ lastik.id }}">
+            <form data-admin-action method="post" action="{% url 'dashboard:cikma_lastik_sat' lastik.id %}" id="satisForm{{ lastik.id }}">
                 {% csrf_token %}
                 <div class="modal-body">
                     <!-- Ürün Bilgisi -->

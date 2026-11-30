@@ -13,7 +13,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import CharField, OuterRef, Q, Subquery
+from django.db.models import CharField, Min, OuterRef, Q, Subquery
 from django.db.models.functions import Cast
 from django.forms import DecimalField
 from django.http import HttpResponse, JsonResponse
@@ -21,7 +21,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_POST
 
 from dia_integration.models import ApiIstekLog, SyncLog, SyncDurum
-from erp.models import Cari, CariTip, Depo, StokKart, DepoFisi, DepoFisiKalemi, Fatura, FaturaKalemi, FaturaTur
+from erp.ebat_satis import satis_ozetini_al
+from erp.models import Cari, CariTip, Depo, StokKart, StokLot, DepoFisi, DepoFisiKalemi, Fatura, FaturaKalemi, FaturaTur
 
 
 # ─────────────────────────────────────────────────────────────
@@ -97,8 +98,11 @@ def sync_baslat(request):
 
             sayilar = mes_rapor_senkronize_et(request.user)
             ozet = ', '.join(f'{sayi} {ad}' for ad, sayi in sayilar.items())
+            mesaj = f'DİA raporu aktarıldı: {ozet}.'
+            if 'lot' not in sayilar:
+                mesaj += ' Raporda lotlar bölümü yok. Mevcut DOT bilgileri korundu.'
             return JsonResponse({
-                'basarili': True, 'mesaj': f'DİA raporu aktarıldı: {ozet}.', 'mod': 'senkron',
+                'basarili': True, 'mesaj': mesaj, 'mod': 'senkron',
             })
 
         # Celery worker'ın erişilebilir olup olmadığını kontrol et
@@ -294,85 +298,29 @@ def _ekstre_degeri(hareket, *alanlar, varsayilan='—'):
 
 @login_required
 def cari_ekstre(request, pk):
-    """Seçilen cari için DİA cari hesap hareketlerini canlı olarak gösterir."""
+    """Seçili carinin son rapor aktarımındaki hesap hareketleri."""
+    from .tahsilat import tutar
+
     cari = get_object_or_404(Cari, pk=pk)
-    baslangic_str = request.GET.get('baslangic', '').strip()
-    bitis_str = request.GET.get('bitis', '').strip()
-    getir = request.GET.get('getir') == '1'
-    rapor_pdf = request.GET.get('rapor_pdf') == '1'
     hareketler = []
-    hata = ''
-    borc_toplam = Decimal('0')
-    alacak_toplam = Decimal('0')
-
-    try:
-        baslangic = datetime.date.fromisoformat(baslangic_str) if baslangic_str else None
-        bitis = datetime.date.fromisoformat(bitis_str) if bitis_str else None
-        if baslangic and bitis and baslangic > bitis:
-            raise ValueError('Başlangıç tarihi bitiş tarihinden sonra olamaz.')
-
-        if rapor_pdf:
-            if not baslangic:
-                baslangic = datetime.date(datetime.date.today().year, 1, 1)
-            if not bitis:
-                bitis = datetime.date.today()
-            from dia_integration.services.cari_hareket_service import cari_ekstre_pdf_al
-            rapor = cari_ekstre_pdf_al(cari, baslangic=baslangic, bitis=bitis)
-            response = HttpResponse(rapor.icerik, content_type='application/pdf')
-            response['Content-Disposition'] = (
-                f'inline; filename="cari-ekstre-{cari.pk}-{baslangic.isoformat()}-{bitis.isoformat()}.pdf"'
-            )
-            return response
-
-        if getir:
-            if cari.rapor_ekstresi is None:
-                from dia_integration.services.cari_hareket_service import cari_hareketlerini_getir
-                hareketler = cari_hareketlerini_getir(cari, baslangic=baslangic, bitis=bitis)
-            else:
-                ilk = baslangic.isoformat() if baslangic else ''
-                son = bitis.isoformat() if bitis else '9999-12-31'
-                hareketler = sorted(
-                    (h for h in cari.rapor_ekstresi if ilk <= h['tarih'] <= son),
-                    key=lambda h: (h['tarih'], h.get('saat') or ''), reverse=True,
-                )
-            satirlar = []
-            for hareket in hareketler:
-                satir = {
-                    'tarih': hareket.get('tarih'),
-                    'saat': hareket.get('saat'),
-                    'tur': _ekstre_degeri(hareket, 'turu_txt', 'turu', 'tip'),
-                    'belge': _ekstre_degeri(hareket, 'belgeno', 'fisno'),
-                    'aciklama': _ekstre_degeri(hareket, 'aciklama', 'satiraciklamasi', 'bilgi'),
-                }
-                for ad, alanlar in (
-                    ('borc', ('yerelborc', 'borc_yerelborc', 'borc')),
-                    ('alacak', ('yerelalacak', 'alacak_yerelalacak', 'alacak')),
-                    ('bakiye', ('yerelborcalacakbakiye', 'borcalacakbakiye')),
-                ):
-                    deger = _ekstre_degeri(hareket, *alanlar, varsayilan=0)
-                    try:
-                        satir[ad] = Decimal(str(deger).replace(',', '.'))
-                    except InvalidOperation:
-                        satir[ad] = Decimal('0')
-                borc_toplam += satir['borc']
-                alacak_toplam += satir['alacak']
-                satirlar.append(satir)
-            hareketler = satirlar
-    except (ValueError, InvalidOperation) as exc:
-        hata = str(exc)
-    except Exception as exc:
-        hata = f'DİA cari ekstresi alınamadı: {exc}'
+    for h in sorted(cari.rapor_ekstresi or [], key=lambda row: (row['tarih'], row.get('saat') or '')):
+        hareketler.append({
+            'tarih': h['tarih'],
+            'saat': h.get('saat'),
+            'tur': _ekstre_degeri(h, 'turu_txt', 'turu', 'tip'),
+            'belge': _ekstre_degeri(h, 'fisno', 'belgeno'),
+            'aciklama': _ekstre_degeri(h, 'aciklama', 'satiraciklamasi', 'bilgi'),
+            'borc': tutar(h, 'yerelborc', 'borc_yerelborc', 'borc'),
+            'alacak': tutar(h, 'yerelalacak', 'alacak_yerelalacak', 'alacak'),
+            'bakiye': tutar(h, 'yerelborcalacakbakiye', 'borcalacakbakiye'),
+        })
 
     return render(request, 'erp/cari_ekstre.html', {
         'cari': cari,
         'hareketler': hareketler,
         'rapordan': cari.rapor_ekstresi is not None,
-        'baslangic': baslangic_str,
-        'bitis': bitis_str,
-        'getirildi': getir and not hata,
-        'hata': hata,
-        'borc_toplam': borc_toplam,
-        'alacak_toplam': alacak_toplam,
+        'borc_toplam': sum(h['borc'] or Decimal('0') for h in hareketler),
+        'alacak_toplam': sum(h['alacak'] or Decimal('0') for h in hareketler),
         'aktif_sayfa': 'cari_listesi',
     })
 
@@ -384,7 +332,7 @@ def cari_ekstre(request, pk):
 @login_required
 def stok_listesi(request):
     """Stok kartı listesi — arama, filtre, sayfalama."""
-    qs = StokKart.objects.all()
+    qs = StokKart.objects.prefetch_related('lotlar')
 
     # Sıralama
     SIRALAMA_MAP = {
@@ -394,13 +342,15 @@ def stok_listesi(request):
         '-aciklama': '-aciklama',
         'marka': 'marka',
         '-marka': '-marka',
-        'dot': 'ozel_kod1',
-        '-dot': '-ozel_kod1',
+        'dot': 'ilk_lot',
+        '-dot': '-ilk_lot',
         'mevsim': 'mevsim',
         '-mevsim': '-mevsim',
     }
     siralama = request.GET.get('siralama', '').strip()
     order_field = SIRALAMA_MAP.get(siralama, 'stok_kodu')
+    if siralama in ('dot', '-dot'):
+        qs = qs.annotate(ilk_lot=Min('lotlar__uretim_yili'))
     qs = qs.order_by(order_field)
 
     q = request.GET.get('q', '').strip()
@@ -438,7 +388,7 @@ def stok_listesi(request):
     # DOT filtresi (ozel_kod1)
     dot_f = request.GET.get('dot', '').strip()
     if dot_f:
-        qs = qs.filter(ozel_kod1__icontains=dot_f)
+        qs = qs.filter(lotlar__uretim_yili__icontains=dot_f).distinct()
 
     # Depo filtresi — depo_miktarlari üzerinden
     depo_f = request.GET.get('depo', '').strip()
@@ -454,10 +404,10 @@ def stok_listesi(request):
     q2 = request.GET.get('q2', '').strip()
     if q2:
         qs = qs.filter(
-            Q(ozel_kod1__icontains=q2) |
+            Q(lotlar__numara__icontains=q2) | Q(lotlar__uretim_yili__icontains=q2) |
             Q(ozel_kod2__icontains=q2) |
             Q(mevsim__icontains=q2)
-        )
+        ).distinct()
 
     paginator = Paginator(qs, 25)
     sayfa = paginator.get_page(request.GET.get('sayfa', 1))
@@ -486,9 +436,26 @@ def stok_listesi(request):
         'siralama': siralama,
         'segmentler': StokKart.objects.exclude(ozel_kod2='').values_list('ozel_kod2', flat=True).distinct().order_by('ozel_kod2')[:30],
         'mevsimler': StokKart.objects.exclude(mevsim='').values_list('mevsim', flat=True).distinct().order_by('mevsim')[:20],
-        'dot_listesi': StokKart.objects.exclude(ozel_kod1='').values_list('ozel_kod1', flat=True).distinct().order_by('ozel_kod1')[:50],
+        'dot_listesi': StokLot.objects.exclude(uretim_yili='').values_list('uretim_yili', flat=True).distinct().order_by('uretim_yili'),
         'depolar': Depo.objects.filter(aktif=True).order_by('sube_adi', 'ad'),
     })
+
+
+def _stok_alis_gecmisi(stok):
+    kalemler = list(FaturaKalemi.objects.filter(
+        stok_kodu=stok.stok_kodu, fatura__tur=FaturaTur.ALIS,
+    ).select_related('fatura').order_by('-fatura__tarih', '-fatura_id', 'sirano', 'pk'))
+    lotlar = {}
+    for lot in stok.lotlar.all():
+        for key in lot.alis_fatura_anahtarlari:
+            lotlar.setdefault(key, []).append(lot)
+    # Aynı faturada bir ürün birden fazla satırdaysa, fatura anahtarı
+    # tek başına hangi lotun hangi satıra ait olduğunu kanıtlamaz.
+    from collections import Counter
+    satir_sayisi = Counter(kalem.fatura_id for kalem in kalemler)
+    for kalem in kalemler:
+        kalem.alis_lotlari = lotlar.get(kalem.fatura.dia_key, []) if satir_sayisi[kalem.fatura_id] == 1 else []
+    return kalemler
 
 
 @login_required
@@ -497,6 +464,7 @@ def stok_detay(request, pk):
     stok = get_object_or_404(StokKart, pk=pk)
     depo_miktarlari = stok.depo_miktarlari.select_related('depo').all()
     return render(request, 'erp/stok_detay.html', {
+        'alis_gecmisi': _stok_alis_gecmisi(stok) if request.user.is_superuser or getattr(getattr(request.user, 'userprofile', None), 'role', 'misafir') != 'misafir' else None,
         'stok': stok,
         'depo_miktarlari': depo_miktarlari,
         'rapor_depo_miktarlari': stok.rapor_depo_miktarlari.select_related('depo'),
@@ -552,6 +520,17 @@ def sync_loglar(request):
 # Depo Fişi
 # ─────────────────────────────────────────────────────────────
 
+def _fis_lotu(stok, secim, adet):
+    if not secim and not stok.lotlar.exists():
+        return {}
+    lot = stok.lotlar.filter(pk=secim).first() if secim and secim.isascii() and secim.isdigit() else None
+    if not lot:
+        raise ValueError('Bu ürün için üretim yılını ve lotu seçin.')
+    if lot.miktar is None or adet > lot.miktar:
+        raise ValueError('Seçilen lotun kayıtlı miktarı yetersiz.')
+    return {'lot_numarasi': lot.numara, 'lot_yili': lot.uretim_yili}
+
+
 @login_required
 @require_POST
 @transaction.atomic
@@ -562,7 +541,13 @@ def depo_fisi_istek(request, stok_pk):
     yoksa yeni bir DepoFisi + DepoFisiKalemi oluşturur.
     """
     stok = get_object_or_404(StokKart, pk=stok_pk)
-    adet = max(1, int(request.POST.get('adet', 1)))
+    try:
+        adet = int(request.POST.get('adet', 1))
+        if adet < 1:
+            raise ValueError('Pozitif bir adet girin.')
+        lot = _fis_lotu(stok, request.POST.get('lot'), adet)
+    except ValueError as exc:
+        return JsonResponse({'basarili': False, 'hata': str(exc)}, status=400)
     fiyat_alani = DecimalField(min_value=Decimal('0'), max_digits=18, decimal_places=4, required=False)
     try:
         birim_fiyat = fiyat_alani.clean(request.POST.get('birim_fiyat'))
@@ -594,7 +579,7 @@ def depo_fisi_istek(request, stok_pk):
             aciklama=aciklama,
         )
     DepoFisiKalemi.objects.create(
-        fis=fis, stok=stok, adet=adet,
+        fis=fis, stok=stok, adet=adet, **lot,
         birim_fiyat=stok.fiyat1 if birim_fiyat is None else birim_fiyat,
     )
     return JsonResponse({
@@ -694,12 +679,13 @@ def depo_fisi_detay(request, pk):
             else:
                 try:
                     from dia_integration.services.depo_fisi_fatura_service import depo_fisini_dia_faturasi_yap
+                    fis.satis_ozeti = satis_ozetini_al(fis)
                     dia_ref = depo_fisini_dia_faturasi_yap(fis)
                     fis.fatura_no = dia_ref or f'ME-DEP-{fis.fis_no}'
                     fis.yazildi = True
                     fis.durum = 'onaylandi'
                     fis.islem_yapan = request.user
-                    fis.save(update_fields=['depo', 'fatura_no', 'yazildi', 'durum', 'islem_yapan', 'guncellendi'])
+                    fis.save(update_fields=['satis_ozeti', 'depo', 'fatura_no', 'yazildi', 'durum', 'islem_yapan', 'guncellendi'])
                     messages.success(request, f'Fiş #{fis.fis_no} DİA’ya fatura olarak gönderildi. Fatura numarası rapor güncellendiğinde görünecek.')
                 except Exception as exc:
                     messages.error(request, f'DİA’ya gönderilemedi: {exc}')
@@ -760,7 +746,9 @@ def depo_fisi_onayla(request, pk):
         fis.onay_tarihi = timezone.now()
         fis.fatura_no   = request.POST.get('fatura_no', '').strip()
         fis.islem_yapan = request.user
-        fis.save(update_fields=['durum', 'yazildi', 'onaylandi', 'onay_veren', 'onay_tarihi', 'fatura_no', 'islem_yapan'])
+        if fis.fatura_no:
+            fis.satis_ozeti = satis_ozetini_al(fis)
+        fis.save(update_fields=['satis_ozeti', 'durum', 'yazildi', 'onaylandi', 'onay_veren', 'onay_tarihi', 'fatura_no', 'islem_yapan'])
     return JsonResponse({'basarili': True, 'mesaj': f'Fiş #{fis.fis_no} onaylandı.'})
 
 
@@ -829,8 +817,12 @@ def depo_fisi_kalem_ekle(request, pk):
     else:
         return JsonResponse({'basarili': False, 'hata': 'Stok kodu veya üretici kodu gerekli.'})
 
+    try:
+        lot = _fis_lotu(stok, request.POST.get('lot'), adet)
+    except ValueError as exc:
+        return JsonResponse({'basarili': False, 'hata': str(exc)}, status=400)
     kalem = DepoFisiKalemi.objects.create(
-        fis=fis, stok=stok, adet=adet, kalem_notu=kalem_notu, birim_fiyat=stok.fiyat1,
+        fis=fis, stok=stok, adet=adet, kalem_notu=kalem_notu, birim_fiyat=stok.fiyat1, **lot,
     )
     return JsonResponse({
         'basarili': True,
@@ -852,7 +844,7 @@ def stok_ara_ajax(request):
         return JsonResponse({'sonuclar': []})
     stoklar = StokKart.objects.filter(
         Q(uretici_kodu__icontains=q) | Q(stok_kodu__icontains=q) | Q(aciklama__icontains=q)
-    ).filter(durum='A')[:15]
+    ).filter(durum='A').prefetch_related('lotlar')[:15]
     sonuclar = [{
         'pk': s.pk,
         'stok_kodu': s.stok_kodu,
@@ -860,6 +852,7 @@ def stok_ara_ajax(request):
         'aciklama': s.aciklama,
         'marka': s.marka,
         'gercek_stok': float(s.gercek_stok),
+        'lotlar': [{'pk': lot.pk, 'numara': lot.numara, 'yil': lot.uretim_yili, 'adet': lot.miktar} for lot in s.lotlar.all()],
     } for s in stoklar]
     return JsonResponse({'sonuclar': sonuclar})
 

@@ -322,6 +322,26 @@ class StokKart(DiaSyncMixin, models.Model):
         return f'{self.stok_kodu} — {self.aciklama}'
 
     @property
+    def lot_yil_ozeti(self):
+        toplamlar = {}
+        for lot in self.lotlar.all():
+            yil = lot.uretim_yili
+            toplam = toplamlar.get(yil, Decimal(0))
+            toplamlar[yil] = None if toplam is None or lot.miktar is None else toplam + lot.miktar
+        etiketler = []
+        for yil in sorted(toplamlar, key=lambda yil: (not yil, yil)):
+            miktar = toplamlar[yil]
+            if miktar is None:
+                adet = 'miktar bilinmiyor'
+            else:
+                sayi = format(miktar, 'f')
+                if '.' in sayi:
+                    sayi = sayi.rstrip('0').rstrip('.')
+                adet = f"{sayi.replace('.', ',')} adet"
+            etiketler.append(f"{yil or 'Yıl bilinmiyor'} · {adet}")
+        return etiketler
+
+    @property
     def aktif_mi(self) -> bool:
         return self.durum == StokDurum.AKTIF
 
@@ -329,6 +349,22 @@ class StokKart(DiaSyncMixin, models.Model):
 # ─────────────────────────────────────────────────────────────
 # StokDepoMiktari
 # ─────────────────────────────────────────────────────────────
+
+class StokLot(models.Model):
+    stok = models.ForeignKey(StokKart, related_name='lotlar', on_delete=models.CASCADE)
+    numara = models.CharField(max_length=255)
+    alis_fatura_anahtarlari = models.JSONField(default=list, blank=True)
+
+    uretim_yili = models.CharField(max_length=4, blank=True, default='')
+    miktar = models.DecimalField(max_digits=26, decimal_places=10, null=True)
+
+    class Meta:
+        ordering = ['numara']
+        constraints = [models.UniqueConstraint(fields=['stok', 'numara'], name='erp_stok_lot_tekil')]
+
+    def __str__(self):
+        return self.numara
+
 
 class StokDepoMiktari(models.Model):
     """
@@ -408,6 +444,7 @@ class DepoFisi(models.Model):
         verbose_name=_('Onay Veren'),
     )
     onay_tarihi   = models.DateTimeField(null=True, blank=True, verbose_name=_('Onay Tarihi'))
+    satis_ozeti = models.JSONField(null=True, blank=True)
     fatura_no     = models.CharField(max_length=50, blank=True, verbose_name=_('Fatura No'))
     durum         = models.CharField(
         max_length=15, choices=DepoFisiDurum.choices,
@@ -444,6 +481,8 @@ class DepoFisiKalemi(models.Model):
     birim_fiyat = models.DecimalField(
         max_digits=18, decimal_places=4, null=True, blank=True, verbose_name=_('Birim Fiyat'),
     )
+    lot_numarasi = models.CharField(max_length=255, blank=True, default='')
+    lot_yili = models.CharField(max_length=4, blank=True, default='')
     kalem_notu = models.CharField(max_length=200, blank=True, verbose_name=_('Not'))
 
     class Meta:

@@ -146,25 +146,25 @@
                         <td>
                             <div class="btn-group btn-group-sm" role="group">
                                 <!-- Değiştir-Saklamada -->
-                                <button type="button" class="btn btn-secondary btn-sm filo-durum-btn"
+                                <button data-admin-action type="button" class="btn btn-secondary btn-sm filo-durum-btn"
                                         title="Değişim Yapıldı"
                                         data-id="{{ arac.id }}" data-durum="degisim_yapildi">
                                     <i class="bi bi-archive"></i>
                                 </button>
                                 <!-- Kullanıcıya Teslim Edildi -->
-                                <button type="button" class="btn btn-success btn-sm filo-durum-btn"
+                                <button data-admin-action type="button" class="btn btn-success btn-sm filo-durum-btn"
                                         title="Kullanıcıya Teslim Edildi"
                                         data-id="{{ arac.id }}" data-durum="kullanicida">
                                     <i class="bi bi-person-check"></i>
                                 </button>
                                 <!-- ÖTL -->
-                                <button type="button" class="btn btn-warning btn-sm filo-durum-btn"
+                                <button data-admin-action type="button" class="btn btn-warning btn-sm filo-durum-btn"
                                         title="ÖTL"
                                         data-id="{{ arac.id }}" data-durum="otl">
                                     <i class="bi bi-tools"></i>
                                 </button>
                                 <!-- Düzenle -->
-                                <a href="{% url 'dashboard:filo_duzenle' arac.id %}" class="btn btn-primary btn-sm" title="Düzenle">
+                                <a data-admin-action href="{% url 'dashboard:filo_duzenle' arac.id %}" class="btn btn-primary btn-sm" title="Düzenle">
                                     <i class="bi bi-pencil"></i>
                                 </a>
                                 <!-- Yazdır -->
@@ -173,7 +173,7 @@
                                     <i class="bi bi-printer"></i>
                                 </button>
                                 <!-- Sil -->
-                                <a href="{% url 'dashboard:filo_sil' arac.id %}" class="btn btn-danger btn-sm" title="Sil"
+                                <a data-admin-action href="{% url 'dashboard:filo_sil' arac.id %}" class="btn btn-danger btn-sm" title="Sil"
                                    onclick="return confirm('{{ arac.plaka }} kaydını silmek istediğinizden emin misiniz?')">
                                     <i class="bi bi-trash"></i>
                                 </a>
@@ -228,23 +228,23 @@
                     </div>
                 </div>
                 <div class="card-footer py-2 d-flex gap-2 flex-wrap">
-                    <button class="btn btn-secondary btn-sm filo-durum-btn" data-id="{{ arac.id }}" data-durum="degisim_yapildi">
+                    <button data-admin-action class="btn btn-secondary btn-sm filo-durum-btn" data-id="{{ arac.id }}" data-durum="degisim_yapildi">
                         <i class="bi bi-archive me-1"></i>Değişim Yapıldı
                     </button>
-                    <button class="btn btn-success btn-sm filo-durum-btn" data-id="{{ arac.id }}" data-durum="kullanicida">
+                    <button data-admin-action class="btn btn-success btn-sm filo-durum-btn" data-id="{{ arac.id }}" data-durum="kullanicida">
                         <i class="bi bi-person-check me-1"></i>Teslim Edildi
                     </button>
-                    <button class="btn btn-warning btn-sm filo-durum-btn" data-id="{{ arac.id }}" data-durum="otl">
+                    <button data-admin-action class="btn btn-warning btn-sm filo-durum-btn" data-id="{{ arac.id }}" data-durum="otl">
                         <i class="bi bi-tools me-1"></i>ÖTL
                     </button>
-                    <a href="{% url 'dashboard:filo_duzenle' arac.id %}" class="btn btn-primary btn-sm">
+                    <a data-admin-action href="{% url 'dashboard:filo_duzenle' arac.id %}" class="btn btn-primary btn-sm">
                         <i class="bi bi-pencil me-1"></i>Düzenle
                     </a>
                     <button type="button" class="btn btn-secondary btn-sm"
                             onclick="filoYazdir('{{ arac.plaka|escapejs }}', {{ arac.adet }}, '{{ arac.ebat|default:''|escapejs }}', '{{ arac.get_mevsim_display|default:''|escapejs }}', '{{ arac.aciklama|default:''|escapejs }}')">
                         <i class="bi bi-printer me-1"></i>Yazdır
                     </button>
-                    <a href="{% url 'dashboard:filo_sil' arac.id %}" class="btn btn-danger btn-sm"
+                    <a data-admin-action href="{% url 'dashboard:filo_sil' arac.id %}" class="btn btn-danger btn-sm"
                        onclick="return confirm('Silmek istediğinizden emin misiniz?')">
                         <i class="bi bi-trash me-1"></i>Sil
                     </a>

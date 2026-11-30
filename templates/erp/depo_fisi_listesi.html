@@ -143,18 +143,18 @@
                             <i class="bi bi-eye"></i>
                         </a>
                         {% if fis.durum == 'bekliyor' and not fis.fatura_no %}
-                        <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal"
+                        <button data-admin-action type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal"
                                 data-bs-target="#faturaGonderModal" data-gonder-url="{% url 'erp:depo_fisi_detay' fis.pk %}"
                                 data-fis-ozeti="Fiş #{{ fis.fis_no }} · {{ fis.cari|default:'Cari belirtilmemiş' }}{% if fis.plaka %} · {{ fis.plaka }}{% endif %}">
                             <i class="bi bi-send me-1"></i>Faturayı DİA’ya Gönder
                         </button>
                         {% endif %}
                         {% if fis.durum == 'bekliyor' %}
-                        <a href="{% url 'erp:depo_fisi_detay' fis.pk %}"
+                        <a data-admin-action href="{% url 'erp:depo_fisi_detay' fis.pk %}"
                            class="btn btn-outline-warning btn-sm py-0 px-2" title="Düzenle">
                             <i class="bi bi-pencil"></i>
                         </a>
-                        <button class="btn btn-outline-danger btn-sm py-0 px-2" title="Sil"
+                        <button data-admin-action class="btn btn-outline-danger btn-sm py-0 px-2" title="Sil"
                                 onclick="fisSil({{ fis.pk }})">
                             <i class="bi bi-trash"></i>
                         </button>

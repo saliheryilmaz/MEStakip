@@ -149,10 +149,10 @@
                                             <a href="{% url 'dashboard:quotation_view' q.id %}" class="btn btn-outline-primary" title="Görüntüle">
                                                 <i class="bi bi-eye"></i>
                                             </a>
-                                            <a href="{% url 'dashboard:quotation_edit' q.id %}" class="btn btn-outline-warning" title="Düzenle">
+                                            <a data-admin-action href="{% url 'dashboard:quotation_edit' q.id %}" class="btn btn-outline-warning" title="Düzenle">
                                                 <i class="bi bi-pencil"></i>
                                             </a>
-                                            <button type="button" class="btn btn-outline-danger" title="Sil" onclick="deleteQuotation({{ q.id }}, '{{ q.teklif_no }}')">
+                                            <button data-admin-action type="button" class="btn btn-outline-danger" title="Sil" onclick="deleteQuotation({{ q.id }}, '{{ q.teklif_no }}')">
                                                 <i class="bi bi-trash"></i>
                                             </button>
                                         </div>

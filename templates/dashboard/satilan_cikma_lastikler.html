@@ -460,11 +460,11 @@
                                         data-bs-toggle="modal" data-bs-target="#detayModal{{ lastik.id }}">
                                     <i class="bi bi-eye"></i>
                                 </button>
-                                <button type="button" class="btn btn-warning btn-sm" title="Düzenle"
+                                <button data-admin-action type="button" class="btn btn-warning btn-sm" title="Düzenle"
                                         data-edit-url="{% url 'dashboard:cikma_lastik_duzenle' lastik.id %}">
                                     <i class="bi bi-pencil"></i>
                                 </button>
-                                <button type="button" class="btn btn-danger btn-sm" title="Sil" 
+                                <button data-admin-action type="button" class="btn btn-danger btn-sm" title="Sil"
                                         data-delete-url="{% url 'dashboard:cikma_lastik_sil' lastik.id %}?next=dashboard:satilan_cikma_lastikler"
                                         data-confirm-message="Bu satış kaydını silmek istediğinizden emin misiniz?">
                                     <i class="bi bi-trash"></i>
@@ -595,11 +595,11 @@
                                 data-bs-toggle="modal" data-bs-target="#detayModal{{ lastik.id }}">
                             <i class="bi bi-eye"></i> Detay
                         </button>
-                        <button type="button" class="btn btn-warning btn-sm"
+                        <button data-admin-action type="button" class="btn btn-warning btn-sm"
                                 data-edit-url="{% url 'dashboard:cikma_lastik_duzenle' lastik.id %}">
                             <i class="bi bi-pencil"></i> Düzenle
                         </button>
-                        <button type="button" class="btn btn-danger btn-sm" 
+                        <button data-admin-action type="button" class="btn btn-danger btn-sm"
                                 data-delete-url="{% url 'dashboard:cikma_lastik_sil' lastik.id %}?next=dashboard:satilan_cikma_lastikler"
                                 data-confirm-message="Bu satış kaydını silmek istediğinizden emin misiniz?">
                             <i class="bi bi-trash"></i> Sil

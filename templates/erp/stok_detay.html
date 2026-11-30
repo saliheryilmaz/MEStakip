@@ -76,6 +76,31 @@
             </div>
         </div>
 
+        {% if alis_gecmisi != None %}
+        <section class="card border-0 shadow-sm mb-4" id="alis-gecmisi">
+            <div class="card-header"><h6 class="fw-bold mb-0">Alış geçmişi</h6></div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>Alış tarihi</th><th>Fatura no</th><th>Tedarikçi cari</th><th>Üretim yılı / lot</th><th class="text-end">Alınan miktar</th><th class="text-end">Faturadaki birim fiyat</th></tr></thead>
+                    <tbody>
+                    {% for kalem in alis_gecmisi %}
+                    <tr>
+                        <td>{{ kalem.fatura.tarih|date:"d.m.Y" }}</td>
+                        <td>{{ kalem.fatura.fis_no|default:kalem.fatura.belge_no }}</td>
+                        <td>{% firstof kalem.fatura.cari_unvan kalem.fatura.cari_kodu "—" %}</td>
+                        <td>{% for lot in kalem.alis_lotlari %}<div>{{ lot.uretim_yili|default:"Yıl bilinmiyor" }} · {{ lot.numara }}</div>{% empty %}Lot eşleşmesi yok{% endfor %}</td>
+                        <td class="text-end">{{ kalem.miktar|floatformat:"-4" }} {{ kalem.birim }}</td>
+                        <td class="text-end fw-semibold">{{ kalem.birim_fiyat|floatformat:"-4" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="6" class="text-center py-3">Bu ürün için aktarılmış alış faturası satırı bulunmuyor.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        {% endif %}
+
         <!-- Fiyatlar -->
         <div class="card border-0 shadow-sm mb-4">
             <div class="card-header bg-white border-bottom">

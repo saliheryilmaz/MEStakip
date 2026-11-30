@@ -12,11 +12,11 @@
     </div>
     <div class="d-flex gap-2">
         {% if kayit.durum == 'depoda' %}
-        <a href="{% url 'dashboard:lastik_saklama_cikis' kayit.pk %}" class="btn btn-success">
+        <a data-admin-action href="{% url 'dashboard:lastik_saklama_cikis' kayit.pk %}" class="btn btn-success">
             <i class="bi bi-box-arrow-up me-1"></i>Teslim Et
         </a>
         {% endif %}
-        <a href="{% url 'dashboard:lastik_saklama_duzenle' kayit.pk %}" class="btn btn-outline-secondary">
+        <a data-admin-action href="{% url 'dashboard:lastik_saklama_duzenle' kayit.pk %}" class="btn btn-outline-secondary">
             <i class="bi bi-pencil me-1"></i>Düzenle
         </a>
         {% if kayit.durum == 'teslim_edildi' %}

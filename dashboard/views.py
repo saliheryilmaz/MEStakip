@@ -21,11 +21,11 @@ from openpyxl.styles import Font, PatternFill, Alignment
 from django.urls import reverse
 from django.views.decorators.http import require_POST, require_http_methods
 from decimal import Decimal
-from .models import Siparis, UserProfile, Notification, Transaction, TransactionCategory, Event, MalzemeHareketi, MalzemeDosya, CikmaLastik, JokerSatisDosya, JokerSatisHareketi, LastikModelBilgisi, Quotation, GarantiBelgesi, FiloArac
+from .models import Siparis, UserProfile, Notification, Transaction, TransactionCategory, Event, MalzemeHareketi, MalzemeDosya, CikmaLastik, LastikModelBilgisi, Quotation, GarantiBelgesi, FiloArac
 from .models import SiparisKapora
 from .forms import (
     AccountPasswordForm, AccountProfileForm, AccountRevokeSessionsForm, AccountStartPageForm,
-    MalzemeExcelUploadForm, SiparisForm, TransactionForm, YeniSiparisForm,
+    MalzemeExcelUploadForm, SiparisForm, TransactionEntryForm, TransactionForm, YeniSiparisForm,
 )
 # pandas removed - using openpyxl instead
 from collections import defaultdict
@@ -211,7 +211,9 @@ def index(request):
             'color': payment_colors.get(payment_type, '#6b7280')
         })
     
+    from erp.ebat_satis import faturali_ebat_analizi
     context = {
+        'faturali_satis': faturali_ebat_analizi(),
         'page_title': 'Dashboard',
         'saklama': _lastik_saklama_ozeti(),
         'stats': {
@@ -1026,19 +1028,9 @@ def analytics(request):
 @misafir_forbidden
 def users(request):
     """Users sayfası - Rol bazlı yetkilendirme"""
-    # Kullanıcının profilini al
-    try:
-        user_profile = UserProfile.objects.get(user=request.user)
-    except UserProfile.DoesNotExist:
-        # Eğer profil yoksa, admin kullanıcısı için admin rolü ver
-        if request.user.username == 'admin':
-            user_profile = UserProfile.objects.create(user=request.user, role='admin')
-        else:
-            user_profile = UserProfile.objects.create(user=request.user, role='yonetici')
-    
-    # Admin kontrolü (Django bayrakları ile uyumlu)
-    is_admin = user_profile.is_admin() or request.user.is_superuser or request.user.is_staff
-    
+    user_profile, _ = UserProfile.objects.get_or_create(user=request.user)
+    is_admin = request.can_manage_records
+
     # Kullanıcı listesi - sadece admin görebilir
     users_list = []
     if is_admin:
@@ -3218,8 +3210,7 @@ def settings(request):
     return render(request, "dashboard/settings.html", {
         "form": form, "start_form": start_form, "profile": profile,
         "account_notice": request.session.pop("account_settings_notice", ""),
-        "can_manage_users": not profile.is_misafir()
-        and (profile.is_admin() or request.user.is_superuser or request.user.is_staff),
+        "can_manage_users": request.can_manage_records,
     })
 
 
@@ -3955,7 +3946,7 @@ def create_event_notifications(event):
 @misafir_forbidden
 def finance(request):
     """Gelir/Gider İşlemleri sayfası"""
-    form = TransactionForm(request.POST or None, user=request.user)
+    form = TransactionEntryForm(request.POST or None, user=request.user)
     
     if request.method == 'POST':
         if form.is_valid():
@@ -6003,275 +5994,6 @@ def export_income_expense_excel(request):
     return response
 
 
-
-
-
-
-@login_required
-@misafir_forbidden
-def joker_satis(request):
-    """Joker Satış Toplamları sayfası"""
-    # Joker satış verilerini getir - admin tüm verileri, diğerleri sadece kendi verilerini görür
-    if request.user.is_superuser:
-        joker_hareketleri = JokerSatisHareketi.objects.all()
-    else:
-        joker_hareketleri = JokerSatisHareketi.objects.filter(kullanici=request.user)
-    
-    joker_hareketleri = joker_hareketleri.select_related('dosya')
-    
-    # Filtreleme parametreleri
-    tarih_baslangic = request.GET.get('tarih_baslangic')
-    tarih_bitis = request.GET.get('tarih_bitis')
-    cari = request.GET.get('cari')
-    kategori = request.GET.get('kategori')
-    marka = request.GET.get('marka')
-    urun_kodu = request.GET.get('urun_kodu')
-    urun = request.GET.get('urun')
-    
-    # Filtreleri uygula
-    if tarih_baslangic:
-        joker_hareketleri = joker_hareketleri.filter(tarih__gte=tarih_baslangic)
-    if tarih_bitis:
-        joker_hareketleri = joker_hareketleri.filter(tarih__lte=tarih_bitis)
-    if cari:
-        joker_hareketleri = joker_hareketleri.filter(cari__icontains=cari)
-    if kategori:
-        joker_hareketleri = joker_hareketleri.filter(kategori__icontains=kategori)
-    if marka:
-        joker_hareketleri = joker_hareketleri.filter(marka__icontains=marka)
-    if urun_kodu:
-        joker_hareketleri = joker_hareketleri.filter(urun_kodu__icontains=urun_kodu)
-    if urun:
-        joker_hareketleri = joker_hareketleri.filter(urun__icontains=urun)
-    
-    # Sıralama
-    joker_hareketleri = joker_hareketleri.order_by('-tarih', '-eklenme_zamani')
-    
-    # Toplam hesaplamalar - sadece kar
-    toplam_kar = joker_hareketleri.aggregate(
-        toplam=Sum('kar_tutari')
-    )['toplam'] or 0
-    
-    # Aylık toplamlar - sadece kar
-    aylik_toplamlar = joker_hareketleri.annotate(
-        ay=TruncMonth('tarih')
-    ).values('ay').annotate(
-        kar_toplam=Sum('kar_tutari')
-    ).order_by('-ay')[:12]
-    
-    # Dosya bazında toplamlar - sadece kar
-    if request.user.is_superuser:
-        dosya_toplamlar = JokerSatisDosya.objects.all()
-    else:
-        dosya_toplamlar = JokerSatisDosya.objects.filter(
-            satirlar__kullanici=request.user
-        ).distinct()
-    
-    dosya_toplamlar = dosya_toplamlar.annotate(
-        toplam_kar=Sum('satirlar__kar_tutari'),
-        satir_sayisi=Count('satirlar')
-    ).order_by('-yukleme_tarihi')
-    
-    context = {
-        'page_title': 'Joker Satış Toplamları',
-        'joker_hareketleri': joker_hareketleri[:50],  # Son 50 kayıt
-        'toplam_kar': toplam_kar,
-        'aylik_toplamlar': aylik_toplamlar,
-        'dosya_toplamlar': dosya_toplamlar,
-    }
-    
-    return render(request, 'dashboard/joker_satis.html', context)
-
-@login_required
-@misafir_forbidden
-def joker_satis_excel_upload(request):
-    """Joker Satış Excel dosyası yükleme"""
-    if request.method == 'POST':
-        form = MalzemeExcelUploadForm(request.POST, request.FILES)
-        if form.is_valid():
-            excel_file = request.FILES.get('file')
-            
-            if not excel_file:
-                messages.error(request, "Lütfen bir dosya seçin.")
-                return redirect('dashboard:joker_satis_excel_upload')
-            
-            # Dosya uzantısını kontrol et
-            if not (excel_file.name.endswith('.xlsx') or excel_file.name.endswith('.xls')):
-                messages.error(request, "Sadece .xlsx veya .xls dosyaları yükleyebilirsiniz.")
-                return redirect('dashboard:joker_satis_excel_upload')
-            
-            try:
-                from openpyxl import load_workbook
-                wb = load_workbook(excel_file)
-                ws = wb.active
-                
-                # JokerSatisDosya oluştur
-                dosya = JokerSatisDosya.objects.create(
-                    dosya_adi=excel_file.name,
-                    kullanici=request.user,
-                )
-                
-                # İlk satırdan başlıkları al
-                headers = []
-                for cell in ws[1]:
-                    if cell.value:
-                        headers.append(str(cell.value).strip())
-                
-                if not headers:
-                    messages.error(request, "Excel dosyasında başlık satırı bulunamadı.")
-                    dosya.delete()
-                    return redirect('dashboard:joker_satis_excel_upload')
-                
-                eklenen = 0
-                toplam_kar = 0
-                for row_num in range(2, ws.max_row + 1):
-                    try:
-                        # Satır verilerini oluştur
-                        row_data = {}
-                        for col_num, header in enumerate(headers, 1):
-                            if col_num <= len(headers):
-                                cell_value = ws.cell(row=row_num, column=col_num).value
-                                row_data[header] = cell_value
-                        
-                        print(f"Satır {row_num} verisi: {row_data}")  # Debug
-                        
-                        # Tarih işleme
-                        tarih = row_data.get('TARİH') or row_data.get('TARIH') or ''
-                        if isinstance(tarih, datetime):
-                            tarih = tarih.date()
-                        elif isinstance(tarih, str) and tarih and '.' in tarih:
-                            try:
-                                tarih = datetime.strptime(tarih, '%d.%m.%Y').date()
-                            except:
-                                tarih = date.today()
-                        else:
-                            tarih = date.today()
-
-                        # Yeni alanları parse et - daha esnek eşleştirme
-                        miktar = 1
-                        for key in row_data.keys():
-                            if any(x in key.upper() for x in ['MİKTAR', 'MIKTAR', 'QUANTITY', 'QTY']):
-                                miktar = parse_decimal_value(row_data[key] or '1')
-                                break
-                        
-                        alis_fiyati = 0
-                        for key in row_data.keys():
-                            if any(x in key.upper() for x in ['ALIŞ', 'ALIS', 'PURCHASE', 'BUY']):
-                                alis_fiyati = parse_decimal_value(row_data[key] or '0')
-                                break
-                        
-                        satis_fiyati = 0
-                        for key in row_data.keys():
-                            if any(x in key.upper() for x in ['SATIŞ', 'SATIS', 'SALE', 'SELL']):
-                                satis_fiyati = parse_decimal_value(row_data[key] or '0')
-                                break
-                        
-                        print(f"Parse edilen değerler - Miktar: {miktar}, Alış: {alis_fiyati}, Satış: {satis_fiyati}")  # Debug
-                        
-                        # Yeni kar hesaplama: (Satış × 1.20 - Alış) × Miktar
-                        kar_per_unit = (satis_fiyati * Decimal('1.20')) - alis_fiyati
-                        kar_tutari = kar_per_unit * miktar
-                        # Cari alanı - daha spesifik arama
-                        cari = ''
-                        for key in row_data.keys():
-                            key_clean = key.upper().strip()
-                            if key_clean in ['CARİ', 'CARI'] or key_clean == 'MÜŞTERİ' or key_clean == 'MÜŞTERI':
-                                cari = str(row_data[key] or '')[:255]
-                                print(f"Cari bulundu - Sütun: '{key}', Değer: '{cari}'")  # Debug
-                                break
-                        
-                        # Kategori alanı
-                        kategori = ''
-                        for key in row_data.keys():
-                            if any(x in key.upper() for x in ['KATEGORİ', 'KATEGORI', 'CATEGORY', 'CAT']):
-                                kategori = str(row_data[key] or '')[:255]
-                                break
-                        
-                        # Marka alanı
-                        marka = ''
-                        for key in row_data.keys():
-                            if any(x in key.upper() for x in ['MARKA', 'BRAND', 'MARK']):
-                                marka = str(row_data[key] or '')[:255]
-                                break
-                        
-                        # Ürün kodu alanı
-                        urun_kodu = ''
-                        for key in row_data.keys():
-                            if any(x in key.upper() for x in ['ÜRÜN KODU', 'URUN_KODU', 'PRODUCT_CODE', 'CODE', 'KOD']):
-                                urun_kodu = str(row_data[key] or '')[:255]
-                                break
-                        
-                        # Ürün alanı - daha spesifik arama
-                        urun = ''
-                        for key in row_data.keys():
-                            key_clean = key.upper().strip()
-                            if key_clean in ['ÜRÜN', 'URUN'] or key_clean == 'PRODUCT':
-                                urun = str(row_data[key] or '')[:255]
-                                print(f"Ürün bulundu - Sütun: '{key}', Değer: '{urun}'")  # Debug
-                                break
-                        
-                        # KZ alanı - daha geniş arama kriterleri
-                        kz = ''
-                        for key in row_data.keys():
-                            key_upper = key.upper().strip()
-                            if any(x in key_upper for x in ['KZ', 'K.Z', 'K Z', 'K-Z']):
-                                kz = str(row_data[key] or '')[:100]
-                                print(f"KZ bulundu - Sütun: '{key}', Değer: '{kz}'")  # Debug
-                                break
-                        
-                        # Fatura No alanı
-                        faturano = ''
-                        for key in row_data.keys():
-                            if any(x in key.upper() for x in ['FATURA', 'INVOICE', 'NO']):
-                                faturano = str(row_data[key] or '')[:100]
-                                break
-                        
-                        print(f"Satır {row_num} - Cari: '{cari}', Kategori: '{kategori}', Marka: '{marka}', Ürün Kodu: '{urun_kodu}', Ürün: '{urun}'")  # Debug
-                            
-                        hareket = JokerSatisHareketi(
-                            dosya=dosya,
-                            tarih=tarih,
-                            cari=cari,
-                            kategori=kategori,
-                            marka=marka,
-                            urun_kodu=urun_kodu,
-                            urun=urun,
-                            miktar=miktar,
-                            alis_fiyati=alis_fiyati,
-                            satis_fiyati=satis_fiyati,
-                            kar_tutari=kar_tutari,
-                            kullanici=request.user,
-                        )
-                        hareket.save()
-                        eklenen += 1
-                        toplam_kar += kar_tutari
-                    except Exception as e:
-                        print(f"Row error: {e}")
-                        continue
-                
-                if eklenen == 0:
-                    messages.warning(request, "Excel dosyasından hiç veri eklenemedi. Lütfen dosya formatını kontrol edin.")
-                    dosya.delete()
-                else:
-                    messages.success(request, f"Başarıyla {eklenen} joker satış kaydı eklendi! Toplam kar: {toplam_kar:.2f} TL")
-                return redirect('dashboard:joker_satis')
-            except Exception as e:
-                print(f"Excel upload error: {e}")
-                import traceback
-                traceback.print_exc()
-                messages.error(request, f"Excel yükleme hatası: {str(e)}")
-                return redirect('dashboard:joker_satis_excel_upload')
-        else:
-            messages.error(request, "Form geçersiz. Lütfen dosya seçin.")
-            print(f"Form errors: {form.errors}")
-    else:
-        form = MalzemeExcelUploadForm()
-    
-    context = {
-        'page_title': 'Joker Satış Excel Yükle',
-        'form': form,
-    }
-    return render(request, 'dashboard/joker_satis_excel_upload.html', context)
 @login_required
 def debug_excel_headers(request):
     """Excel dosyasının başlıklarını kontrol etmek için debug view"""

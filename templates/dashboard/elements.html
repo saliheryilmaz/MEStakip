@@ -212,13 +212,13 @@
                         <td>
                             <div class="btn-group btn-group-sm" role="group">
                                 {% if siparis.durum != 'teslim' and siparis.durum != 'kontrol' %}
-                                <button type="button" class="btn btn-secondary btn-sm" title="Teslim Edildi"
+                                <button data-admin-action type="button" class="btn btn-secondary btn-sm" title="Teslim Edildi"
                                         data-action="teslim" data-id="{{ siparis.id }}">
                                     <i class="bi bi-box-seam"></i>
                                 </button>
                                 {% endif %}
                                 {% if siparis.durum != 'kontrol' %}
-                                <button type="button" class="btn btn-success btn-sm" title="Kontrol Edildi" 
+                                <button data-admin-action type="button" class="btn btn-success btn-sm" title="Kontrol Edildi"
                                         data-action="kontrol" data-id="{{ siparis.id }}">
                                     <i class="bi bi-check-circle"></i>
                                 </button>
@@ -226,7 +226,7 @@
                                 <a href="{% url 'dashboard:siparis_detay' siparis.id %}" class="btn btn-primary btn-sm" title="Detay">
                                     <i class="bi bi-eye"></i>
                                 </a>
-                                <a href="{% url 'dashboard:siparis_duzenle' siparis.id %}" class="btn btn-warning btn-sm" title="Düzenle">
+                                <a data-admin-action href="{% url 'dashboard:siparis_duzenle' siparis.id %}" class="btn btn-warning btn-sm" title="Düzenle">
                                     <i class="bi bi-pencil"></i>
                                 </a>
                                 {% if siparis.musteri_adi or siparis.musteri_telefon or siparis.musteri_aciklama or siparis.kapora %}
@@ -249,11 +249,11 @@
                                     <i class="bi bi-whatsapp"></i>
                                 </button>
                                 {% else %}
-                                <a href="{% url 'dashboard:siparis_whatsapp' siparis.id %}" class="btn btn-success btn-sm" title="WhatsApp" target="_blank">
+                                <a data-admin-action href="{% url 'dashboard:siparis_whatsapp' siparis.id %}" class="btn btn-success btn-sm" title="WhatsApp" target="_blank">
                                     <i class="bi bi-whatsapp"></i>
                                 </a>
                                 {% endif %}
-                                <a href="{% url 'dashboard:siparis_sil' siparis.id %}" class="btn btn-danger btn-sm" title="Sil" onclick="return confirm('Bu siparişi silmek istediğinizden emin misiniz?')">
+                                <a data-admin-action href="{% url 'dashboard:siparis_sil' siparis.id %}" class="btn btn-danger btn-sm" title="Sil" onclick="return confirm('Bu siparişi silmek istediğinizden emin misiniz?')">
                                     <i class="bi bi-trash"></i>
                                 </a>
                             </div>
@@ -408,16 +408,16 @@
                     <a href="{% url 'dashboard:siparis_detay' siparis.id %}" class="btn btn-primary btn-sm">
                         <i class="bi bi-eye me-1"></i> Detay
                     </a>
-                    <a href="{% url 'dashboard:siparis_duzenle' siparis.id %}" class="btn btn-warning btn-sm">
+                    <a data-admin-action href="{% url 'dashboard:siparis_duzenle' siparis.id %}" class="btn btn-warning btn-sm">
                         <i class="bi bi-pencil me-1"></i> Düzenle
                     </a>
                     {% if siparis.durum != 'kontrol' %}
-                    <button type="button" class="btn btn-success btn-sm" data-action="kontrol" data-id="{{ siparis.id }}">
+                    <button data-admin-action type="button" class="btn btn-success btn-sm" data-action="kontrol" data-id="{{ siparis.id }}">
                         <i class="bi bi-check-circle me-1"></i> Kontrol
                     </button>
                     {% endif %}
                     {% if siparis.durum != 'teslim' and siparis.durum != 'kontrol' %}
-                    <button type="button" class="btn btn-secondary btn-sm" data-action="teslim" data-id="{{ siparis.id }}">
+                    <button data-admin-action type="button" class="btn btn-secondary btn-sm" data-action="teslim" data-id="{{ siparis.id }}">
                         <i class="bi bi-box-seam me-1"></i> Teslim
                     </button>
                     {% endif %}
@@ -441,7 +441,7 @@
                         <i class="bi bi-person me-1"></i> Müşteri
                     </button>
                     {% endif %}
-                    <a href="{% url 'dashboard:siparis_sil' siparis.id %}" class="btn btn-danger btn-sm"
+                    <a data-admin-action href="{% url 'dashboard:siparis_sil' siparis.id %}" class="btn btn-danger btn-sm"
                        onclick="return confirm('Bu siparişi silmek istediğinizden emin misiniz?')">
                         <i class="bi bi-trash me-1"></i> Sil
                     </a>
@@ -549,7 +549,7 @@
                     <div class="col-12">
                         <h6>Kapora</h6>
                         <p>{{ siparis.kapora.tutar|turkish_format }} ₺ · {{ siparis.kapora.get_yontem_display }} · {{ siparis.kapora.tarih|date:'d.m.Y' }}</p>
-                        <form method="post" action="{% url 'dashboard:siparis_kapora' siparis.id %}" class="d-flex align-items-center gap-2">
+                        <form data-admin-action method="post" action="{% url 'dashboard:siparis_kapora' siparis.id %}" class="d-flex align-items-center gap-2">
                             {% csrf_token %}
                             {% if siparis.kapora.islem_id %}
                             <span class="text-success">Merkez kasasına aktarıldı</span>

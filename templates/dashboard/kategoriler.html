@@ -115,7 +115,7 @@
                                 <td>{{ kategori.get_created_by_display }}</td>
                                 <td>{{ kategori.created_at|date:"d.m.Y H:i" }}</td>
                                 <td>
-                                    <button class="btn btn-sm btn-outline-primary me-1" title="Düzenle"
+                                    <button data-admin-action class="btn btn-sm btn-outline-primary me-1" title="Düzenle"
                                         data-bs-toggle="modal" data-bs-target="#duzenleModal{{ kategori.id }}">
                                         <i class="bi bi-pencil"></i> DÜZENLE
                                     </button>
@@ -125,7 +125,7 @@
                                         <i class="bi bi-plus"></i> ALT KATEGORİ
                                     </button>
                                     {% endif %}
-                                    <a href="{% url 'dashboard:kategori_sil' kategori.id %}"
+                                    <a data-admin-action href="{% url 'dashboard:kategori_sil' kategori.id %}"
                                         class="btn btn-sm btn-outline-danger" title="Sil"
                                         onclick="return confirm('{{ kategori.name }} kategorisini silmek istediğinizden emin misiniz?')">
                                         <i class="bi bi-trash"></i> SİL
@@ -194,7 +194,7 @@
                 <h5 class="modal-title">Kategori Düzenle</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
-            <form method="post" action="{% url 'dashboard:kategori_duzenle' kategori.id %}">
+            <form data-admin-action method="post" action="{% url 'dashboard:kategori_duzenle' kategori.id %}">
                 {% csrf_token %}
                 <div class="modal-body">
                     <div class="mb-3">

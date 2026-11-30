@@ -121,10 +121,10 @@
                                             <a href="{% url 'dashboard:garanti_belgesi_view' belge.id %}" class="btn btn-outline-primary" title="Görüntüle/Yazdır">
                                                 <i class="bi bi-printer"></i>
                                             </a>
-                                            <a href="{% url 'dashboard:garanti_belgesi_edit' belge.id %}" class="btn btn-outline-warning" title="Düzenle">
+                                            <a data-admin-action href="{% url 'dashboard:garanti_belgesi_edit' belge.id %}" class="btn btn-outline-warning" title="Düzenle">
                                                 <i class="bi bi-pencil"></i>
                                             </a>
-                                            <button type="button" class="btn btn-outline-danger" title="Sil" onclick="deleteGaranti({{ belge.id }}, '{{ belge.belge_no }}')">
+                                            <button data-admin-action type="button" class="btn btn-outline-danger" title="Sil" onclick="deleteGaranti({{ belge.id }}, '{{ belge.belge_no }}')">
                                                 <i class="bi bi-trash"></i>
                                             </button>
                                         </div>

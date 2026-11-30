@@ -144,11 +144,11 @@
                                     <i class="bi bi-file-earmark-text"></i>
                                 </button>
                                 <!-- Düzenle -->
-                                <a href="{% url 'dashboard:filo_duzenle' arac.id %}" class="btn btn-primary btn-sm" title="Düzenle">
+                                <a data-admin-action href="{% url 'dashboard:filo_duzenle' arac.id %}" class="btn btn-primary btn-sm" title="Düzenle">
                                     <i class="bi bi-pencil"></i>
                                 </a>
                                 <!-- Sil -->
-                                <a href="{% url 'dashboard:filo_sil' arac.id %}" class="btn btn-danger btn-sm" title="Sil"
+                                <a data-admin-action href="{% url 'dashboard:filo_sil' arac.id %}" class="btn btn-danger btn-sm" title="Sil"
                                    onclick="return confirm('{{ arac.plaka }} kaydını silmek istediğinizden emin misiniz?')">
                                     <i class="bi bi-trash"></i>
                                 </a>
@@ -183,10 +183,10 @@
                     </div>
                 </div>
                 <div class="card-footer py-2 d-flex gap-2 flex-wrap">
-                    <a href="{% url 'dashboard:filo_duzenle' arac.id %}" class="btn btn-primary btn-sm">
+                    <a data-admin-action href="{% url 'dashboard:filo_duzenle' arac.id %}" class="btn btn-primary btn-sm">
                         <i class="bi bi-pencil me-1"></i>Düzenle
                     </a>
-                    <a href="{% url 'dashboard:filo_sil' arac.id %}" class="btn btn-danger btn-sm"
+                    <a data-admin-action href="{% url 'dashboard:filo_sil' arac.id %}" class="btn btn-danger btn-sm"
                        onclick="return confirm('Silmek istediğinizden emin misiniz?')">
                         <i class="bi bi-trash me-1"></i>Sil
                     </a>

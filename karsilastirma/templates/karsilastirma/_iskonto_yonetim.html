@@ -101,13 +101,14 @@ function iskontoRender(map) {
     return `
       <div class="isk-row">
         <div class="isk-label">${escH(t)}</div>
-        <div style="display:flex;gap:.5rem;align-items:flex-start">
+        {% if request.can_manage_records %}<div style="display:flex;gap:.5rem;align-items:flex-start">
           <textarea id="is-${sid}" class="isk-input" rows="2"
             placeholder="İskonto / özel not..."
             onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();iskontoKaydet('${sid}','${escAttr(t)}')}"
           >${escH(map[t] || '')}</textarea>
           <button class="isk-btn" onclick="iskontoKaydet('${sid}','${escAttr(t)}')">Kaydet</button>
         </div>
+        {% else %}<div>${escH(map[t] || "—")}</div>{% endif %}
         <div id="is-msg-${sid}" class="isk-msg"></div>
       </div>`;
   }).join('');

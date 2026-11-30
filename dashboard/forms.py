@@ -160,6 +160,44 @@ class TransactionForm(forms.ModelForm):
         
         return cleaned
 
+class TransactionEntryForm(forms.ModelForm):
+    payment_fields = (
+        'nakit', 'kredi_karti', 'cari', 'sanal_pos',
+        'mehmet_havale', 'banka_havale', 'pafgo', 'canta_cikis',
+    )
+    odeme_yontemi = forms.ChoiceField(
+        label="Ödeme yöntemi", widget=forms.Select(attrs={'class': 'form-select'}),
+    )
+    tutar = forms.DecimalField(
+        label="Tutar (TL)", min_value=Decimal('0.01'), max_digits=12, decimal_places=2,
+        widget=forms.NumberInput(attrs={'class': 'form-control', 'inputmode': 'decimal', 'placeholder': '0,00'}),
+    )
+
+    class Meta:
+        model = Transaction
+        fields = ('hareket_tipi', 'tarih', 'kasa_adi', 'aciklama', 'kategori1')
+        widgets = {key: widget for key, widget in TransactionForm.Meta.widgets.items()
+                   if key in ('hareket_tipi', 'kasa_adi', 'aciklama', 'kategori1')}
+        widgets['tarih'] = forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date', 'class': 'form-control'})
+
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.initial.update(hareket_tipi='', kasa_adi='', tarih=timezone.localdate())
+        self.fields['hareket_tipi'].choices = [('', 'Gelir veya gider seçin'), *Transaction.TYPE_CHOICES]
+        self.fields['kasa_adi'].choices = [('', 'Kasa seçin'), *Transaction.KASA_CHOICES]
+        self.fields['odeme_yontemi'].choices = [('', 'Ödeme yöntemi seçin'), *(
+            (name, Transaction._meta.get_field(name).verbose_name) for name in self.payment_fields
+        )]
+        self.fields['kategori1'].queryset = TransactionCategory.objects.filter(created_by=user)
+
+    def save(self, commit=True):
+        entry = super().save(commit=False)
+        setattr(entry, self.cleaned_data['odeme_yontemi'], self.cleaned_data['tutar'])
+        if commit:
+            entry.save()
+        return entry
+
+
 class SiparisForm(forms.ModelForm):
     """Sipariş formu"""
     

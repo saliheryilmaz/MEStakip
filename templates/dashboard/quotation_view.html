@@ -237,7 +237,7 @@
                 <button class="btn btn-info" onclick="sendEmail()">
                     <i class="bi bi-envelope me-2"></i>Email Gönder
                 </button>
-                <a href="{% url 'dashboard:quotation_edit' quotation.id %}" class="btn btn-warning">
+                <a data-admin-action href="{% url 'dashboard:quotation_edit' quotation.id %}" class="btn btn-warning">
                     <i class="bi bi-pencil me-2"></i>Düzenle
                 </a>
             </div>

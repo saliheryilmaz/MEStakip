@@ -11,6 +11,7 @@ from dia_integration.mappers.fatura_mapper import FaturaMapper, _parse_tarih
 from dia_integration.mappers.stok_mapper import StokMapper
 from dia_integration.mixins import SyncDurumSecenekleri
 from dia_integration.models import SyncDurum, SyncLog, SyncTetikleyen
+from dia_integration.services.lot_service import lotlari_aktar
 from dia_integration.services.rapor_service import RaporService
 from erp.models import Cari, Depo, Fatura, FaturaKalemi, FaturaTur, StokKart, StokDepoRaporMiktari
 
@@ -106,6 +107,7 @@ def raporu_aktar(veri):
     cari_hareketleri = defaultdict(list)
     ekstre_alanlari = (
         'tarih', 'saat', 'turu', 'turu_txt', 'tip', 'belgeno', 'fisno', 'aciklama', 'bilgi',
+        'satiraciklamasi', 'borc_yerelborc', 'alacak_yerelalacak',
         'yerelborc', 'yerelalacak', 'borc', 'alacak', 'yerelborcalacakbakiye', 'borcalacakbakiye',
     )
     for satir in ekstre:
@@ -243,13 +245,17 @@ def raporu_aktar(veri):
             alanlar.update(stok_kodu=hizmet['hizmetkartkodu'], stok_adi=hizmet['aciklama'], kategori='HİZMET')
         FaturaKalemi.objects.update_or_create(fatura=fatura, dia_key=key, defaults=alanlar)
 
+    lot_sayilari = {}
+    if 'lotlar' in tablolar:
+        lot_sayilari['lot'] = lotlari_aktar(_tablo(tablolar, 'lotlar'))
+
     from erp.tahsilat import aylik_rapor_kaydet
     aylik_rapor_kaydet()
 
     return {
         'cari': len(cariler), 'stok': len(stoklar), 'depo': len(depolar),
         'net depo miktarı': len(miktarlar), 'ekstre satırı': len(ekstre),
-        'fatura': len(faturalar), 'fatura kalemi': len(kalemler),
+        'fatura': len(faturalar), 'fatura kalemi': len(kalemler), **lot_sayilari,
     }
 
 

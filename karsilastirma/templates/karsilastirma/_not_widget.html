@@ -210,7 +210,7 @@ function notlariRender(notlar) {
           <div class="not-kart-tarih">🕐 ${n.tarih}</div>
           <div class="not-kart-kalan">${n.kalan_gun === 0 ? '⚠️ Bugün siliniyor' : '⏳ '+n.kalan_gun+' gün kaldı'}</div>
         </div>
-        <button class="not-sil-btn" onclick="notSil(${n.id})" title="Notu sil">
+        <button {% if not request.can_manage_records %}hidden style="display:none!important"{% endif %} class="not-sil-btn" onclick="notSil(${n.id})" title="Notu sil">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
         </button>
       </div>

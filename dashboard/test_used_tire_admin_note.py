@@ -54,12 +54,12 @@ class UsedTireAdminNoteTests(TestCase):
     def test_manager_cannot_read_note_even_on_own_record(self):
         tire = self.tire(user=self.manager)
         self.client.force_login(self.manager)
-        for url in (self.url, self.edit_url(tire)):
-            response = self.client.get(url)
-            self.assertContains(response, 'Public description')
-            self.assertNotContains(response, self.secret)
-            self.assertNotContains(response, 'admin_aciklama')
-            self.assertFalse(response.context['can_edit_admin_note'])
+        response = self.client.get(self.url)
+        self.assertContains(response, 'Public description')
+        self.assertNotContains(response, self.secret)
+        self.assertNotContains(response, 'admin_aciklama')
+        self.assertFalse(response.context['can_edit_admin_note'])
+        self.assertEqual(self.client.get(self.edit_url(tire)).status_code, 403)
 
     def test_guest_cannot_read_notes_or_edit(self):
         tire = self.tire()
@@ -106,10 +106,10 @@ class UsedTireAdminNoteTests(TestCase):
         self.client.force_login(self.manager)
         for payload in ({'admin_aciklama': 'forged'}, {'admin_aciklama': ''}, {}):
             payload['aciklama'] = 'Public updated'
-            self.assertRedirects(self.client.post(self.edit_url(tire), payload), self.url)
+            self.assertEqual(self.client.post(self.edit_url(tire), payload).status_code, 403)
             tire.refresh_from_db()
             self.assertEqual(tire.admin_aciklama, self.secret)
-            self.assertEqual(tire.aciklama, 'Public updated')
+            self.assertEqual(tire.aciklama, 'Public description')
 
     def test_existing_record_ownership_is_unchanged(self):
         tire = self.tire(user=self.manager)
@@ -123,7 +123,7 @@ class UsedTireAdminNoteTests(TestCase):
         for flag in ('is_staff', 'is_superuser'):
             user = User.objects.create_user(username=flag, **{flag: True})
             UserProfile.objects.filter(user=user).update(role='yonetici')
-            self.assertTrue(can_manage_admin_note(User.objects.get(pk=user.pk)))
+            self.assertFalse(can_manage_admin_note(User.objects.get(pk=user.pk)))
         self.assertFalse(can_manage_admin_note(self.manager))
         self.assertFalse(can_manage_admin_note(self.guest))
         UserProfile.objects.filter(user=self.manager).delete()

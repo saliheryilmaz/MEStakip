@@ -1,5 +1,5 @@
 from decimal import Decimal
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 from django.test import TestCase
 
@@ -20,9 +20,10 @@ class DiaFaturaTest(TestCase):
     @patch('dia_integration.services.depo_fisi_fatura_service.DiaClient')
     def test_tl_fatura(self, client_class):
         servis = client_class.return_value.__enter__.return_value.ozel_cagri
-        servis.return_value = {'key': '60'}
+        servis.side_effect = [{'result': []}, {'key': '60'}]
         self.assertEqual(depo_fisini_dia_faturasi_yap(self.fis), '60')
-        servis.assert_called_once()
+        self.assertEqual(servis.call_count, 2)
+        self.assertEqual(servis.call_args_list[0], call('scf', 'scf_lot_listele', {'limit': 0}))
         modul, islem, veri = servis.call_args.args
         self.assertEqual((modul, islem), ('scf', 'scf_fatura_ekle'))
         kart = veri['kart']

@@ -11,7 +11,7 @@
         <p class="text-muted small mb-0">{{ kayit.musteri_adi }} – {{ kayit.plaka }}</p>
     </div>
     <div class="d-flex gap-2">
-        <a href="{% url 'dashboard:lastik_saklama_sil' kayit.pk %}" class="btn btn-outline-danger">
+        <a data-admin-action href="{% url 'dashboard:lastik_saklama_sil' kayit.pk %}" class="btn btn-outline-danger">
             <i class="bi bi-trash me-1"></i>Sil
         </a>
         <a href="{% url 'dashboard:lastik_saklama_detay' kayit.pk %}" class="btn btn-outline-secondary">

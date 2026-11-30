@@ -5,6 +5,8 @@ it is deliberately never invoked by sync jobs or tests.
 """
 from __future__ import annotations
 
+from decimal import Decimal, InvalidOperation
+
 from django.db.models import Q
 from django.utils import timezone
 
@@ -14,6 +16,43 @@ from erp.models import Cari, Depo
 
 def pozitif_anahtar(deger):
     return str(deger).isascii() and str(deger).isdecimal() and int(deger) > 0
+
+
+def _fatura_lotlarini_bag(client, satirlar, kalemler, depo):
+    # Aynı kontrol tüm fiş için bir liste çağrısıyla yapılır.
+    rows = client.ozel_cagri('scf', 'scf_lot_listele', {'limit': 0}).get('result')
+    if not isinstance(rows, list):
+        raise ValueError('DİA lot bilgisi doğrulanamadı.')
+    stok_lotlari = {}
+    for row in rows:
+        if not isinstance(row, dict) or not row.get('stokkodu'):
+            raise ValueError('DİA lot listesi eksik.')
+        stok_lotlari.setdefault(str(row['stokkodu']).strip(), []).append(row)
+    kullanilan = {}
+    for satir, kalem in zip(satirlar, kalemler, strict=True):
+        stok = satir.stok
+        lotlar = stok_lotlari.get(stok.stok_kodu, [])
+        if not satir.lot_numarasi:
+            if lotlar or stok.lotlar.exists():
+                raise ValueError(f'{stok.stok_kodu}: Lot seçilmemiş. Kalemi seçilen lotla yeniden ekleyin.')
+            continue
+        eslesen = [row for row in lotlar
+                   if str(row.get('numarasi', '')).strip() == satir.lot_numarasi
+                   and str(row.get('_key_sis_depo')) == str(depo.dia_key)]
+        if len(eslesen) != 1:
+            raise ValueError(f'{satir.lot_numarasi}: Seçilen depoda lot tekil olarak doğrulanamadı.')
+        row = eslesen[0]
+        if str(row.get('note') or '').strip() != satir.lot_yili or not pozitif_anahtar(row.get('_key')):
+            raise ValueError('Lot yılı veya DİA anahtarı doğrulanamadı. Lot listesini güncelleyin.')
+        key = int(row['_key'])
+        kullanilan[key] = kullanilan.get(key, 0) + satir.adet
+        try:
+            kalan = Decimal(str(row['miktar_kalan']))
+        except (KeyError, InvalidOperation) as exc:
+            raise ValueError('Lotun kullanılabilir miktarı doğrulanamadı.') from exc
+        if not kalan.is_finite() or kalan < kullanilan[key]:
+            raise ValueError(f'{satir.lot_numarasi}: Seçilen lotta fişteki toplam adedi karşılayacak stok yok.')
+        kalem['m_seriler'] = [{'_key_scf_serilot': key, 'numarasi': satir.lot_numarasi, 'miktar': str(satir.adet)}]
 
 
 def depo_fisini_dia_faturasi_yap(fis) -> str:
@@ -33,7 +72,8 @@ def depo_fisini_dia_faturasi_yap(fis) -> str:
         raise ValueError('Cari kartın DİA anahtarı yok; önce cari senkronizasyonu yapın.')
 
     kalemler = []
-    for satir in fis.kalemler.select_related('stok').all():
+    satirlar = list(fis.kalemler.select_related('stok').all())
+    for satir in satirlar:
         stok = satir.stok
         if not pozitif_anahtar(stok.dia_key) or not pozitif_anahtar(stok.ana_birim_dia_key):
             raise ValueError(f'{stok.stok_kodu}: DİA stok/birim anahtarı eksik.')
@@ -84,6 +124,7 @@ def depo_fisini_dia_faturasi_yap(fis) -> str:
         'm_kalemler': kalemler,
     }
     with DiaClient() as client:
+        _fatura_lotlarini_bag(client, satirlar, kalemler, depo)
         response = client.ozel_cagri('scf', 'scf_fatura_ekle', {'kart': kart})
     fis.depo = depo
     return str(response.get('key') or response.get('msg') or '')

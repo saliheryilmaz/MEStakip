@@ -17,7 +17,7 @@
                 <i class="bi bi-arrow-left me-1"></i>
                 Geri Dön
             </a>
-            <a href="{% url 'dashboard:siparis_duzenle' siparis.id %}" class="btn btn-warning">
+            <a data-admin-action href="{% url 'dashboard:siparis_duzenle' siparis.id %}" class="btn btn-warning">
                 <i class="bi bi-pencil me-1"></i>
                 Düzenle
             </a>
@@ -250,15 +250,15 @@
                 </div>
                 <div class="card-body">
                     <div class="d-grid gap-2">
-                        <a href="{% url 'dashboard:siparis_duzenle' siparis.id %}" class="btn btn-warning">
+                        <a data-admin-action href="{% url 'dashboard:siparis_duzenle' siparis.id %}" class="btn btn-warning">
                             <i class="bi bi-pencil me-1"></i>
                             Siparişi Düzenle
                         </a>
-                        <a href="{% url 'dashboard:siparis_whatsapp' siparis.id %}" class="btn btn-success" target="_blank">
+                        <a data-admin-action href="{% url 'dashboard:siparis_whatsapp' siparis.id %}" class="btn btn-success" target="_blank">
                             <i class="bi bi-whatsapp me-1"></i>
                             WhatsApp'ta Paylaş
                         </a>
-                        <a href="{% url 'dashboard:siparis_sil' siparis.id %}" class="btn btn-danger" onclick="return confirm('Bu siparişi silmek istediğinizden emin misiniz?')">
+                        <a data-admin-action href="{% url 'dashboard:siparis_sil' siparis.id %}" class="btn btn-danger" onclick="return confirm('Bu siparişi silmek istediğinizden emin misiniz?')">
                             <i class="bi bi-trash me-1"></i>
                             Siparişi Sil
                         </a>

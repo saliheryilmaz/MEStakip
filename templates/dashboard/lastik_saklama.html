@@ -265,14 +265,14 @@
                                     <a href="{% url 'dashboard:lastik_saklama_detay' k.pk %}" class="islem-link"><i class="bi bi-eye text-primary"></i> Detay</a>
                                     {% if k.durum == 'depoda' %}
                                     <a href="{% url 'dashboard:lastik_plaka_ciktisi' k.pk %}" target="_blank" class="islem-link"><i class="bi bi-tag text-primary"></i> Plaka Çıkart</a>
-                                    <a href="{% url 'dashboard:lastik_saklama_cikis' k.pk %}" class="islem-link"><i class="bi bi-box-arrow-up text-success"></i> Teslim Et</a>
+                                    <a data-admin-action href="{% url 'dashboard:lastik_saklama_cikis' k.pk %}" class="islem-link"><i class="bi bi-box-arrow-up text-success"></i> Teslim Et</a>
                                     <a href="{% url 'dashboard:lastik_saklama_giris_fisi' k.pk %}" target="_blank" class="islem-link"><i class="bi bi-printer text-secondary"></i> Giriş Fişi</a>
                                     {% else %}
                                     <a href="{% url 'dashboard:lastik_saklama_cikis_fisi' k.pk %}" target="_blank" class="islem-link"><i class="bi bi-printer text-secondary"></i> Çıkış Fişi</a>
                                     {% endif %}
-                                    <a href="{% url 'dashboard:lastik_saklama_duzenle' k.pk %}" class="islem-link"><i class="bi bi-pencil text-secondary"></i> Düzenle</a>
+                                    <a data-admin-action href="{% url 'dashboard:lastik_saklama_duzenle' k.pk %}" class="islem-link"><i class="bi bi-pencil text-secondary"></i> Düzenle</a>
                                     <hr style="margin:4px 0">
-                                    <form method="post" action="{% url 'dashboard:lastik_saklama_cikma_aktar' k.pk %}" onsubmit="return confirm('Çıkma lastik envanterine eklensin mi?')">
+                                    <form data-admin-action method="post" action="{% url 'dashboard:lastik_saklama_cikma_aktar' k.pk %}" onsubmit="return confirm('Çıkma lastik envanterine eklensin mi?')">
                                         {% csrf_token %}
                                         <button type="submit" class="islem-link" style="width:100%;text-align:left;background:none;border:none;padding:0;cursor:pointer"><i class="bi bi-arrow-left-right text-warning"></i> Çıkma Lastiğe Aktar</button>
                                     </form>
@@ -310,10 +310,10 @@
                     <a href="#" id="m-detay-btn" class="btn btn-sm btn-outline-primary">
                         <i class="bi bi-eye me-1"></i>Detay
                     </a>
-                    <a href="#" id="m-duzenle-btn" class="btn btn-sm btn-outline-secondary">
+                    <a data-admin-action href="#" id="m-duzenle-btn" class="btn btn-sm btn-outline-secondary">
                         <i class="bi bi-pencil me-1"></i>Düzenle
                     </a>
-                    <a href="#" id="m-teslim-btn" class="btn btn-sm btn-success">
+                    <a data-admin-action href="#" id="m-teslim-btn" class="btn btn-sm btn-success">
                         <i class="bi bi-box-arrow-up me-1"></i>Teslim Et
                     </a>
                 </div>

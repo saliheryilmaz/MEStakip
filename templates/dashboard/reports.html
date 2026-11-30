@@ -296,10 +296,10 @@
                                 <a href="{% url 'dashboard:siparis_detay' siparis.id %}" class="btn btn-primary btn-sm" title="Detay">
                                     <i class="bi bi-eye"></i>
                                 </a>
-                                <a href="{% url 'dashboard:siparis_duzenle' siparis.id %}" class="btn btn-warning btn-sm" title="Düzenle">
+                                <a data-admin-action href="{% url 'dashboard:siparis_duzenle' siparis.id %}" class="btn btn-warning btn-sm" title="Düzenle">
                                     <i class="bi bi-pencil"></i>
                                 </a>
-                                <a href="{% url 'dashboard:siparis_whatsapp' siparis.id %}" class="btn btn-success btn-sm" title="WhatsApp" target="_blank">
+                                <a data-admin-action href="{% url 'dashboard:siparis_whatsapp' siparis.id %}" class="btn btn-success btn-sm" title="WhatsApp" target="_blank">
                                     <i class="bi bi-whatsapp"></i>
                                 </a>
                             </div>

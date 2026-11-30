@@ -110,7 +110,7 @@
             <!-- DOT -->
             <select aria-label="DOT" name="dot" class="form-select form-select-sm" style="width:auto;min-width:100px"
                     onchange="this.form.submit()">
-                <option value="">DOT ▾</option>
+                <option value="">Üretim yılı ▾</option>
                 {% for d in dot_listesi %}
                 <option value="{{ d }}" {% if dot_f == d %}selected{% endif %}>{{ d }}</option>
                 {% endfor %}
@@ -166,7 +166,7 @@
                         <input type="text" class="form-control form-control-sm col-filtre" data-col="marka" placeholder="Ara..." value="{{ secili_marka }}">
                     </th>
                     <th>
-                        <div class="fw-semibold mb-1">DOT</div>
+                        <div class="fw-semibold mb-1">ÜRETİM YILI / ADET</div>
                         <input type="text" class="form-control form-control-sm col-filtre" data-col="dot" placeholder="Ara..." value="{{ dot_f }}">
                     </th>
                     <th>
@@ -195,9 +195,9 @@
 
                     <!-- DOT -->
                     <td data-label="DOT">
-                        {% if stok.ozel_kod1 %}
-                        <span class="badge bg-success-subtle text-success border border-success-subtle">{{ stok.ozel_kod1 }}</span>
-                        {% else %}—{% endif %}
+                        {% for ozet in stok.lot_yil_ozeti %}
+                        <span class="badge bg-success-subtle text-success border border-success-subtle">{{ ozet }}</span>
+                        {% empty %}—{% endfor %}
                     </td>
 
                     <!-- MEVSİM -->
@@ -230,6 +230,7 @@
                         {% if stok.fiyat1 and stok.fiyat1 > 0 %}
                         <span class="fw-semibold">{{ stok.fiyat1|floatformat:0 }}₺</span>
                         {% else %}—{% endif %}
+                        <a class="d-block small" href="{% url 'erp:stok_detay' stok.pk %}#alis-gecmisi">Alış geçmişi</a>
                     </td>
 {% endif %}
 
@@ -243,8 +244,13 @@
 {% if user.userprofile.role != 'misafir' %}
                     <!-- İSTEK -->
                     <td data-label="İstek" class="text-center">
+                        <template id="lotlar-{{ stok.pk }}">
+                            {% for lot in stok.lotlar.all %}
+                            <option value="{{ lot.pk|unlocalize }}">{{ lot.uretim_yili|default:"Yıl bilinmiyor" }} · {{ lot.numara }} · {{ lot.miktar|floatformat:"-2" }} adet</option>
+                            {% endfor %}
+                        </template>
                         <button class="btn btn-link p-0 border-0 bg-transparent"
-                                onclick="istekAc({{ stok.pk }}, '{{ stok.uretici_kodu|escapejs }}', '{{ stok.aciklama|escapejs }}', '{{ stok.marka|escapejs }}', '{{ stok.gercek_stok|floatformat:0 }}', '{{ stok.ozel_kod1|escapejs }}', this.dataset.birimFiyat)"
+                                onclick="istekAc({{ stok.pk }}, '{{ stok.uretici_kodu|escapejs }}', '{{ stok.aciklama|escapejs }}', '{{ stok.marka|escapejs }}', '{{ stok.gercek_stok|floatformat:0 }}', '{{ stok.lot_yil_ozeti|join:", "|escapejs }}', this.dataset.birimFiyat)"
                                 data-birim-fiyat="{{ stok.fiyat1|unlocalize }}"
                                 title="{{ stok.aciklama }}" style="cursor:pointer">
                             <i class="bi bi-truck" style="font-size:1.4rem;color:#1565C0"></i>
@@ -332,8 +338,8 @@
                     </div>
                     <!-- Sağ: DOT -->
                     <div class="col-md-6">
-                        <label class="form-label small fw-semibold">DOT</label>
-                        <input type="text" id="modalDot" class="form-control" readonly placeholder="—">
+                        <label for="modalDot" class="form-label small fw-semibold">Üretim yılı / lot</label>
+                        <select id="modalDot" class="form-select"></select>
                     </div>
                     <!-- Tam genişlik: Ürün Açıklaması -->
                     <div class="col-12">
@@ -499,7 +505,11 @@ function istekAc(stokPk, stokKodu, aciklama, marka, stokAdedi, dot, birimFiyat) 
     badgeStok.textContent = 'Stok: ' + (stokAdedi !== undefined ? stokAdedi : '—');
 
     document.getElementById('modalKod').value = stokKodu || '';
-    document.getElementById('modalDot').value = (dot && dot.trim() !== '') ? dot : '';
+    const lot = document.getElementById('modalDot');
+    const options = document.getElementById('lotlar-' + stokPk).content.cloneNode(true);
+    lot.required = Boolean(options.querySelector('option'));
+    lot.disabled = !lot.required;
+    lot.replaceChildren(new Option(lot.required ? 'Üretim yılı ve lot seçin' : 'Lot kaydı yok', ''), options);
     document.getElementById('modalUrun').value = aciklama || '';
     document.getElementById('modalAdet').value = 1;
     depoFisiBirimFiyat.value = birimFiyat;
@@ -529,7 +539,7 @@ function istekAc(stokPk, stokKodu, aciklama, marka, stokAdedi, dot, birimFiyat) 
 
 document.getElementById('sepeteEkleBtn').addEventListener('click', function () {
     if (!aktifStokPk) return;
-    if (!depoFisiAdet.reportValidity() || !depoFisiBirimFiyat.reportValidity()) return;
+    if (!document.getElementById('modalDot').reportValidity() || !depoFisiAdet.reportValidity() || !depoFisiBirimFiyat.reportValidity()) return;
     const adet = depoFisiAdet.value;
     const cari      = document.getElementById('modalCari').value;
     if (!cari.trim()) {
@@ -544,6 +554,7 @@ document.getElementById('sepeteEkleBtn').addEventListener('click', function () {
 
     const body = new URLSearchParams({
         adet,
+        lot: document.getElementById('modalDot').value,
         birim_fiyat: depoFisiBirimFiyat.value,
         plaka,
         arac_marka: aracMarka,

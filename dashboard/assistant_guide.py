@@ -46,8 +46,6 @@ MODULES = [
     ("malzeme", "Excel Malzeme Hareketleri", "dashboard:malzeme_excel_upload",
      "Excel'den yüklenen malzeme hareketleri DİA fatura satırlarından bağımsızdır. "
      "Aynı satış iki kaynakta bulunabilir; toplamları birleştirmek çift sayım yaratabilir."),
-    ("joker", "Joker Satış", "dashboard:joker_satis",
-     "Excel satış satırlarını ürün, marka, miktar, alış, satış ve kâr alanlarıyla inceler."),
     ("takvim", "Takvim", "dashboard:calendar", "Etkinlikleri takvim üzerinde takip eder."),
     ("rapor", "Raporlar", "dashboard:income_expense_report", "Tarih aralığına göre gelir/gider raporu ve Excel çıktısı sağlar."),
     ("ayar", "Ayarlar", "dashboard:settings", "Hesap ayarları; güvenlik işlemleri Güvenlik sayfasında bulunur."),

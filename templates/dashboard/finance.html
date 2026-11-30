@@ -108,60 +108,29 @@
             <div class="card-body">
                 <div class="row g-3">
                     <div class="col-md-4">
-                        <label class="form-label">Hareket Tipi</label>
+                        <label for="id_hareket_tipi" class="form-label">Hareket Tipi</label>
                         {{ form.hareket_tipi }}
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label">Tarih</label>
+                        <label for="id_tarih" class="form-label">Tarih</label>
                         {{ form.tarih }}
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label">Kasa Adı</label>
+                        <label for="id_kasa_adi" class="form-label">Kasa Adı</label>
                         {{ form.kasa_adi }}
                     </div>
 
-                    <div class="col-12 mb-3">
-                        <div id="payment-info" class="alert alert-info d-none">
-                            <i class="bi bi-info-circle me-2"></i>
-                            <span id="payment-info-text">Ödeme türü seçildi</span>
-                        </div>
+                    <div class="col-md-6">
+                        <label for="id_odeme_yontemi" class="form-label">Ödeme yöntemi</label>
+                        {{ form.odeme_yontemi }}
                     </div>
-
-                    <div class="col-6 col-md-3 odeme-col">
-                        <label class="form-label">💰 Nakit</label>
-                        {{ form.nakit }}
-                    </div>
-                    <div class="col-6 col-md-3 odeme-col">
-                        <label class="form-label">💳 Kredi Kartı</label>
-                        {{ form.kredi_karti }}
-                    </div>
-                    <div class="col-6 col-md-3 odeme-col">
-                        <label class="form-label">🏢 Cari</label>
-                        {{ form.cari }}
-                    </div>
-                    <div class="col-6 col-md-3 odeme-col">
-                        <label class="form-label">💳 Sanal Pos</label>
-                        {{ form.sanal_pos }}
-                    </div>
-                    <div class="col-6 col-md-3 odeme-col">
-                        <label class="form-label">🏦 Mehmet Havale</label>
-                        {{ form.mehmet_havale }}
-                    </div>
-                    <div class="col-6 col-md-3 odeme-col">
-                        <label class="form-label">🏦 Banka Havale</label>
-                        {{ form.banka_havale }}
-                    </div>
-                    <div class="col-6 col-md-3 odeme-col">
-                        <label class="form-label">🏦 Pafgo</label>
-                        {{ form.pafgo }}
-                    </div>
-                    <div class="col-6 col-md-3 odeme-col">
-                        <label class="form-label">👜 Çanta Çıkış</label>
-                        {{ form.canta_cikis }}
+                    <div class="col-md-6">
+                        <label for="id_tutar" class="form-label">Tutar (TL)</label>
+                        {{ form.tutar }}
                     </div>
 
                     <div class="col-12">
-                        <label class="form-label">Açıklama</label>
+                        <label for="id_aciklama" class="form-label">Açıklama</label>
                         {{ form.aciklama }}
                     </div>
                 </div>
@@ -181,9 +150,9 @@
             </div>
             
 
+            <div class="card-body">
                 <div class="row g-3">
                     <div class="col-md-6">
-                        
                         <select class="form-select" name="ana_kategori_temp" id="ana-kategori-select">
                             <option value="">Ana Kategori Seçiniz</option>
                             {% for kategori in ana_kategoriler %}
@@ -212,7 +181,7 @@
 
     <div class="col-12 d-flex justify-content-end">
         <button type="submit" class="btn btn-primary w-100 w-md-auto" id="saveButton">
-            <i class="bi bi-save me-2"></i>Kaydet
+            <i class="bi bi-check2-circle me-2"></i>Kontrol et ve kaydet
         </button>
     </div>
 </form>
@@ -325,129 +294,35 @@
                     });
             });
             
-            // Form submit edilmeden önce kontrol et
-            const financeForm = document.getElementById('financeForm');
-            if (financeForm) {
-                financeForm.addEventListener('submit', function(e) {
-                    const anaKategoriId = anaKategoriSelect.value;
-                    const altKategoriId = altKategoriSelect.value;
-                    
-                    // Eğer ana kategori seçilmiş ama alt kategori seçilmemişse
-                    // Ana kategoriyi kategori1 alanına ata
-                    if (anaKategoriId && !altKategoriId) {
-                        // Alt kategori dropdown'ına ana kategoriyi ekle ve seç
-                        const anaKategoriText = anaKategoriSelect.options[anaKategoriSelect.selectedIndex].text;
-                        const tempOption = document.createElement('option');
-                        tempOption.value = anaKategoriId;
-                        tempOption.textContent = anaKategoriText;
-                        tempOption.selected = true;
-                        altKategoriSelect.appendChild(tempOption);
-                        console.log('Ana kategori kategori1 alanına atandı:', anaKategoriId);
-                    }
-                    
-                    // Pafgo değeri kontrol et
-                    const pafgoInput = paymentInputs['pafgo'];
-                    if (pafgoInput) {
-                        const pafgoValue = parseFloat(pafgoInput.value) || 0;
-                        if (pafgoValue > 0) {
-                            // Form submit edildikten sonra bildirim göster
-                            setTimeout(() => {
-                                showPafgoNotification(pafgoValue.toFixed(2));
-                            }, 1000);
-                        }
-                    }
-                });
-            }
         }
 
-        // Ödeme alanları yönetimi - Sadece bir ödeme türü seçilebilsin
-        const paymentFields = ['nakit', 'kredi_karti', 'cari', 'sanal_pos', 'mehmet_havale', 'banka_havale', 'pafgo', 'canta_cikis'];
-        const paymentInputs = {};
-        const paymentInfo = document.getElementById('payment-info');
-        const paymentInfoText = document.getElementById('payment-info-text');
-        
-        // Pafgo işlemi için özel bildirim fonksiyonu
-        function showPafgoNotification(amount) {
-            // Toast bildirimi oluştur
-            const toastHtml = `
-                <div class="toast align-items-center text-white bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true" style="position: fixed; top: 20px; right: 20px; z-index: 9999;">
-                    <div class="d-flex">
-                        <div class="toast-body">
-                            <i class="bi bi-check-circle-fill me-2"></i>
-                            <strong>Pafgo İşlemi Kaydedildi!</strong><br>
-                            <small>Tutar: ${amount} TL - Gelir/Gider Raporunda görüntüleyebilirsiniz.</small>
-                        </div>
-                        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
-                    </div>
-                </div>
-            `;
-            
-            // Toast'ı sayfaya ekle
-            document.body.insertAdjacentHTML('beforeend', toastHtml);
-            
-            // Toast'ı göster
-            const toastElement = document.querySelector('.toast:last-child');
-            const toast = new bootstrap.Toast(toastElement, {
-                autohide: true,
-                delay: 5000
-            });
-            toast.show();
-            
-            // Toast kapandıktan sonra DOM'dan kaldır
-            toastElement.addEventListener('hidden.bs.toast', function() {
-                toastElement.remove();
-            });
-        }
-        
-        // Tüm ödeme input'larını al
-        paymentFields.forEach(field => {
-            const input = document.querySelector(`input[name="${field}"]`);
-            if (input) {
-                paymentInputs[field] = input;
+        const entryForm = document.getElementById('financeForm');
+        const fields = entryForm.elements;
+        const money = new Intl.NumberFormat('tr-TR', {style: 'currency', currency: 'TRY'});
+        entryForm.addEventListener('submit', function(event) {
+            const direction = fields.hareket_tipi.selectedOptions[0].text;
+            const cashbox = fields.kasa_adi.selectedOptions[0].text;
+            const method = fields.odeme_yontemi.selectedOptions[0].text;
+            const date = fields.tarih.value.split('-').reverse().join('.');
+            const category = altKategoriSelect.value ? altKategoriSelect : anaKategoriSelect;
+            const details = [
+                cashbox + ' kasasına ' + direction.toLocaleLowerCase('tr') + ' kaydedilecek.',
+                method + ' · ' + money.format(fields.tutar.valueAsNumber),
+                date,
+                category.value && category.selectedOptions[0].text,
+                fields.aciklama.value.trim(),
+            ].filter(Boolean);
+            if (!window.confirm(details.join('\n') + '\n\nİşlemi kaydetmek istiyor musunuz?')) {
+                event.preventDefault();
+                return;
             }
+            if (anaKategoriSelect.value && !altKategoriSelect.value) {
+                altKategoriSelect.add(new Option(anaKategoriSelect.selectedOptions[0].text, anaKategoriSelect.value, true, true));
+                altKategoriSelect.disabled = false;
+            }
+            document.getElementById('saveButton').disabled = true;
         });
-        
-        // Her input için change event'i ekle
-        Object.keys(paymentInputs).forEach(fieldName => {
-            const input = paymentInputs[fieldName];
-            
-            input.addEventListener('input', function() {
-                const value = parseFloat(this.value) || 0;
-                
-                if (value > 0) {
-                    // Bu alan dolduruldu, diğerlerini temizle
-                    Object.keys(paymentInputs).forEach(otherField => {
-                        if (otherField !== fieldName) {
-                            paymentInputs[otherField].value = '0';
-                        }
-                    });
-                    
-                    // Bilgi mesajını göster
-                    const fieldLabels = {
-                        'nakit': '💰 Nakit',
-                        'kredi_karti': '💳 Kredi Kartı',
-                        'cari': '🏢 Cari',
-                        'sanal_pos': '💳 Sanal Pos',
-                        'mehmet_havale': '🏦 Mehmet Havale',
-                        'banka_havale': '🏦 Banka Havale',
-                        'pafgo': '🏦 Pafgo',
-                        'canta_cikis': '👜 Çanta Çıkış'
-                    };
-                    
-                    paymentInfoText.textContent = `${fieldLabels[fieldName]} seçildi: ${value.toFixed(2)} ₺`;
-                    paymentInfo.classList.remove('d-none');
-                } else {
-                    // Değer 0 ise bilgi mesajını gizle
-                    const anyFilled = Object.keys(paymentInputs).some(f => {
-                        return parseFloat(paymentInputs[f].value) > 0;
-                    });
-                    
-                    if (!anyFilled) {
-                        paymentInfo.classList.add('d-none');
-                    }
-                }
-            });
-        });
+        window.addEventListener('pageshow', () => { document.getElementById('saveButton').disabled = false; });
 
         const tableContainer = document.getElementById('excel-table-container');
         const fileInput = document.getElementById('excelFileInput');

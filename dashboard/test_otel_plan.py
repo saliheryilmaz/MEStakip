@@ -15,6 +15,7 @@ from .otel_plan import degerlendir, plan, rapor_kaydet
 class OtelPlanTest(TestCase):
     def setUp(self):
         self.user = User.objects.create_user("personel")
+        UserProfile.objects.filter(user=self.user).update(role="admin")
         self.client.force_login(self.user)
         self.raf = LastikDepo.objects.create(ad="Depo A", raf="B2")
         self.set = self.make_set("yaz")

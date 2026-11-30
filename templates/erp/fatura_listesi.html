@@ -180,13 +180,13 @@
                     </td>
                     <td class="text-muted small">{{ kalem.odeme_plani|default:"—" }}</td>
                     <td>
-                        <form method="post" class="fatura-aciklama-formu">
+                        {% if request.can_manage_records %}<form method="post" class="fatura-aciklama-formu">
                             {% csrf_token %}
                             <input type="hidden" name="kalem_id" value="{{ kalem.pk|stringformat:'d' }}">
                             <textarea name="manuel_aciklama" rows="1" class="form-control"
                                       aria-label="Satır açıklaması" placeholder="Açıklama yaz">{{ kalem.manuel_aciklama }}</textarea>
                             <button type="submit" class="btn btn-outline-primary btn-sm">Kaydet</button>
-                        </form>
+                        </form>{% else %}{{ kalem.manuel_aciklama|default:"—" }}{% endif %}
                     </td>
                 </tr>
                 {% empty %}

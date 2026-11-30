@@ -358,13 +358,13 @@
                                         </span>
                                     {% else %}
                                         <!-- Normal Transaction işlemleri -->
-                                        <a href="{% url 'dashboard:transaction_duzenle' islem.id %}?next={{ request.get_full_path|urlencode }}" class="btn btn-outline-primary btn-sm" title="Düzenle">
+                                        <a data-admin-action href="{% url 'dashboard:transaction_duzenle' islem.id %}?next={{ request.get_full_path|urlencode }}" class="btn btn-outline-primary btn-sm" title="Düzenle">
                                             <i class="bi bi-pencil"></i>
                                         </a>
-                                        <form method="post" action="{% url 'dashboard:transaction_sil' islem.id %}" class="d-inline">
+                                        <form data-admin-action method="post" action="{% url 'dashboard:transaction_sil' islem.id %}" class="d-inline">
                                             {% csrf_token %}
                                             <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                                            <button type="submit" class="btn btn-outline-danger btn-sm" title="İşlemi sil"
+                                            <button data-admin-action type="submit" class="btn btn-outline-danger btn-sm" title="İşlemi sil"
                                                 onclick="return confirm('Bu işlemi silmek istediğinize emin misiniz?');">
                                                 <i class="bi bi-trash"></i>
                                             </button>

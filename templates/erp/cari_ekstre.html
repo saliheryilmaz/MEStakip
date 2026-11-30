@@ -14,61 +14,36 @@
     </a>
 </div>
 
-<div class="card border-0 shadow-sm mb-3">
-    <div class="card-body">
-        <form method="get" class="row g-2 align-items-end">
-            <input type="hidden" name="getir" value="1">
-            <div class="col-sm-4 col-md-3">
-                <label class="form-label small">Başlangıç</label>
-                <input type="date" name="baslangic" value="{{ baslangic }}" class="form-control form-control-sm">
-            </div>
-            <div class="col-sm-4 col-md-3">
-                <label class="form-label small">Bitiş</label>
-                <input type="date" name="bitis" value="{{ bitis }}" class="form-control form-control-sm">
-            </div>
-            <div class="col-sm-4 col-md-3">
-                <button type="submit" class="btn btn-success btn-sm w-100">
-                    <i class="bi bi-arrow-repeat me-1"></i>{% if rapordan %}Ekstreyi Göster{% else %}DİA Ekstresini Getir{% endif %}
-                </button>
-            </div>
-            <div class="col-sm-4 col-md-3">
-                <button type="submit" name="rapor_pdf" value="1" class="btn btn-outline-danger btn-sm w-100"
-                        title="DİA rapor çağrısı kontör tüketebilir">
-                    <i class="bi bi-file-earmark-pdf me-1"></i>DİA PDF Ekstresi
-                </button>
-            </div>
-            <div class="col-md-3 small text-muted">{% if rapordan %}Tablo son rapor aktarımından okunur. PDF çağrısı kontör tüketebilir.{% else %}Canlı hareket ve PDF rapor çağrıları kontör tüketebilir.{% endif %}</div>
-        </form>
-    </div>
-</div>
-
-{% if hata %}
-<div class="alert alert-danger"><i class="bi bi-exclamation-triangle me-2"></i>{{ hata }}</div>
-{% endif %}
-
-{% if getirildi %}
+{% if rapordan %}
 <div class="row g-3 mb-3">
-    <div class="col-md-4">
+    <div class="col-6 col-lg-3">
         <div class="card border-0 shadow-sm"><div class="card-body py-3">
             <div class="small text-muted">Hareket sayısı</div>
             <div class="fs-5 fw-bold">{{ hareketler|length }}</div>
         </div></div>
     </div>
-    <div class="col-md-4">
+    <div class="col-6 col-lg-3">
         <div class="card border-0 shadow-sm"><div class="card-body py-3">
             <div class="small text-muted">Toplam borç</div>
             <div class="fs-5 fw-bold text-danger">{{ borc_toplam|turkish_format }} ₺</div>
         </div></div>
     </div>
-    <div class="col-md-4">
+    <div class="col-6 col-lg-3">
         <div class="card border-0 shadow-sm"><div class="card-body py-3">
             <div class="small text-muted">Toplam alacak</div>
             <div class="fs-5 fw-bold text-success">{{ alacak_toplam|turkish_format }} ₺</div>
         </div></div>
     </div>
+    <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm"><div class="card-body py-3">
+            <div class="small text-muted">Cari kart bakiyesi</div>
+            <div class="fs-5 fw-bold">{{ cari.bakiye|turkish_format }} ₺</div>
+        </div></div>
+    </div>
 </div>
 
 <div class="card border-0 shadow-sm">
+    <div class="card-header"><h2 class="h6 mb-0">Hesap hareketleri</h2></div>
     <div class="table-responsive">
         <table class="table table-hover table-sm align-middle mb-0">
             <thead class="table-light">
@@ -89,16 +64,18 @@
                     <td>{{ h.tur }}</td>
                     <td class="text-nowrap">{{ h.belge }}</td>
                     <td>{{ h.aciklama }}</td>
-                    <td class="text-end text-nowrap">{{ h.borc|turkish_format }}</td>
-                    <td class="text-end text-nowrap">{{ h.alacak|turkish_format }}</td>
-                    <td class="text-end text-nowrap fw-semibold">{{ h.bakiye|turkish_format }}</td>
+                    <td class="text-end text-nowrap">{% if h.borc != None %}{{ h.borc|turkish_format }}{% else %}—{% endif %}</td>
+                    <td class="text-end text-nowrap">{% if h.alacak != None %}{{ h.alacak|turkish_format }}{% else %}—{% endif %}</td>
+                    <td class="text-end text-nowrap fw-semibold">{% if h.bakiye != None %}{{ h.bakiye|turkish_format }}{% else %}—{% endif %}</td>
                 </tr>
                 {% empty %}
-                <tr><td colspan="7" class="text-center text-muted py-4">Seçilen tarih aralığında hareket bulunamadı.</td></tr>
+                <tr><td colspan="7" class="text-center text-muted py-4">Son rapor aktarımında bu cariye ait hesap hareketi bulunmuyor.</td></tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
 </div>
+{% else %}
+<div class="alert alert-info">Bu carinin hesap hareketleri henüz aktarılmamış. DİA rapor aktarımı tamamlandığında hareketler burada görünecek.</div>
 {% endif %}
 {% endblock %}

@@ -180,13 +180,14 @@ def _source(name):
         return "Çıkma lastikler", "dashboard:cikma_lastikler"
     if any(word in name for word in ("financial", "cash", "expense")):
         return "Gelir / gider kayıtları", "dashboard:income_expense_report"
+    if name == "get_joker_sales":
+        return "Joker satış kayıtları", None
     routes = {"get_tire_storage": ("Lastik Saklama", "lastik_saklama"),
               "get_fleet": ("Filo Yönetimi", "filo_yonetimi"),
               "get_deposits": ("Sipariş kaporaları", "orders"),
               "get_calendar": ("Takvim", "calendar"),
               "get_quotes_summary": ("Teklifler", "quotations"),
               "get_warranties": ("Garanti belgeleri", "garanti_belgeleri"),
-              "get_joker_sales": ("Joker satış", "joker_satis"),
               "get_material_movements": ("Excel malzeme hareketleri", "malzeme_excel_upload"),
               "get_proactive_summary": ("İşletme özeti", "index")}
     title, route = routes.get(name, ("Sipariş kayıtları", "orders"))
@@ -576,7 +577,7 @@ Kurallar:
                 result = execute_tool(name, arguments, user)
                 if name in REGISTRY:
                     title, route = _source(name)
-                    sources.append({"title": title, "url": reverse(route), "tool": name,
+                    sources.append({"title": title, "url": reverse(route) if route else "", "tool": name,
                                     "ok": "hata" not in result, "checked_at": timezone.now().isoformat()})
                 if local and len(str(result)) > 4500 and isinstance(result.get("kayitlar"), list):
                     records = result["kayitlar"]

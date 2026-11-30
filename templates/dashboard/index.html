@@ -79,6 +79,60 @@
     <div id="hizliErisimKartlar"></div>
 </section>
 
+<section class="row g-3 mb-4" aria-label="Faturalanan depo fişlerinin satış analizi">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="h5">En çok satılan lastik ebatları</h2>
+                <p class="small text-muted">Faturalanan depo fişleri · Tüm dönemler</p>
+                {% if faturali_satis.ebatlar %}
+                <p>Ebadı belirlenen toplam <strong>{{ faturali_satis.toplam }} adet</strong></p>
+                <div>
+                    {% for ebat, adet in faturali_satis.ebatlar %}
+                    {% if forloop.counter == 11 %}
+                    <details class="sales-ranking-more">
+                        <summary class="btn btn-outline-primary btn-sm mb-3">
+                            <span class="ranking-expand">Tümünü görüntüle ({{ faturali_satis.ebatlar|length }})</span>
+                            <span class="ranking-collapse">İlk 10’u göster</span>
+                        </summary>
+                    {% endif %}
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between"><strong>{{ ebat }}</strong><span>{{ adet }} adet</span></div>
+                        <div class="progress mt-1" style="height:.4rem" aria-hidden="true"><div class="progress-bar bg-success" style="width:{% widthratio adet faturali_satis.ebatlar.0.1 100 %}%"></div></div>
+                    </div>
+                    {% endfor %}
+                    {% if faturali_satis.ebatlar|length > 10 %}</details>{% endif %}
+                </div>
+                {% else %}<p class="mb-0">Henüz ebat bilgisi olan faturalanmış satış yok.</p>{% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="h5">Araç ve lastik ebadı</h2>
+                <p class="small text-muted">Marka ve modeli girilen satışlar · Tüm dönemler</p>
+                <div>
+                    {% for arac in faturali_satis.araclar %}
+                    {% if forloop.counter == 11 %}
+                    <details class="sales-ranking-more">
+                        <summary class="btn btn-outline-primary btn-sm mb-3">
+                            <span class="ranking-expand">Tümünü görüntüle ({{ faturali_satis.araclar|length }})</span>
+                            <span class="ranking-collapse">İlk 10’u göster</span>
+                        </summary>
+                    {% endif %}
+                    <div class="border-bottom pb-2 mb-2">
+                        <div class="d-flex justify-content-between"><strong>{{ arac.ad }}</strong><small>{{ arac.fis }} fiş</small></div>
+                        {% for ebat, adet in arac.ebatlar %}<div class="d-flex justify-content-between"><span>{{ ebat }}</span><span>{{ adet }} adet</span></div>{% endfor %}
+                    </div>
+                    {% empty %}<p class="mb-0">Araç ve ebat bilgisi içeren faturalanmış satış yok.</p>{% endfor %}
+                    {% if faturali_satis.araclar|length > 10 %}</details>{% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
 <!-- Additional Charts Row -->
 <div class="row g-4 mb-4">
     <div class="col-lg-6">
@@ -149,6 +203,9 @@
 
 {% block extra_css %}
 <style>
+.sales-ranking-more:not([open]) .ranking-collapse,
+.sales-ranking-more[open] .ranking-expand { display: none; }
+
     .saklama-icon { display:grid; place-items:center; width:3.5rem; height:3.5rem; border-radius:1rem; background:var(--bs-primary-bg-subtle); color:var(--bs-primary); font-size:1.5rem; }
     .saklama-kis { color:#429bda; }
     .saklama-yaz { color:#e69b26; }

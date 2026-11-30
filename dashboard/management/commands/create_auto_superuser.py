@@ -47,21 +47,8 @@ class Command(BaseCommand):
                         user=user,
                         defaults={'role': 'admin'}
                     )
-                    if not created and profile.role != 'admin':
-                        # Profil var ama role admin değilse güncelle
-                        profile.role = 'admin'
-                        profile.save()
-                        self.stdout.write(
-                            self.style.SUCCESS(
-                                f'✅ User "{username}" profili admin rolüne güncellendi!'
-                            )
-                        )
-                    else:
-                        self.stdout.write(
-                            self.style.WARNING(
-                                f'⚠️  Superuser "{username}" zaten var'
-                            )
-                        )
+                    if not created:
+                        self.stdout.write(f'"{username}" mevcut rolünü koruyor.')
             else:
                 # Superuser var ama profil kontrolü yap
                 admin_users = User.objects.filter(is_superuser=True)
@@ -76,15 +63,6 @@ class Command(BaseCommand):
                                 f'✅ User "{user.username}" için admin profili oluşturuldu!'
                             )
                         )
-                    elif profile.role != 'admin':
-                        profile.role = 'admin'
-                        profile.save()
-                        self.stdout.write(
-                            self.style.SUCCESS(
-                                f'✅ User "{user.username}" profili admin rolüne güncellendi!'
-                            )
-                        )
-                
                 self.stdout.write(
                     self.style.SUCCESS(
                         '✅ Superuser zaten mevcut'

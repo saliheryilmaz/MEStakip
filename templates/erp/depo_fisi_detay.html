@@ -36,7 +36,7 @@
         </div>
     </div>
     <div class="d-flex gap-2">
-        {% if fis.durum == 'bekliyor' and not fis.fatura_no %}
+        {% if request.can_manage_records and fis.durum == 'bekliyor' and not fis.fatura_no %}
         <form method="post" class="d-inline" onsubmit="return confirm('Bu işlem scf_fatura_ekle servisiyle DİA’da gerçek bir satış faturası oluşturur ve kontör kullanabilir. Fişteki birim fiyatlar ve stok kartlarındaki KDV oranları kullanılacak. Devam edilsin mi?')">
             {% csrf_token %}
             <input type="hidden" name="islem" value="dia_fatura_gonder">
@@ -55,7 +55,7 @@
         <button class="btn btn-success btn-sm" onclick="urunEkleAc()">
             <i class="bi bi-plus-circle me-1"></i>Ürün Ekle
         </button>
-        <button class="btn btn-outline-danger btn-sm" onclick="fisIptal({{ fis.fis_no }})">
+        <button data-admin-action class="btn btn-outline-danger btn-sm" onclick="fisIptal({{ fis.fis_no }})">
             <i class="bi bi-x-circle me-1"></i>İptal
         </button>
         {% endif %}
@@ -112,6 +112,7 @@
                         <div class="text-muted small">Mevcut Stok: <span class="fw-semibold text-dark" id="kalemSeciliStokAdet">—</span></div>
                     </div>
                     <input type="hidden" id="kalemStokPk">
+                    <select id="kalemLot" class="form-select form-select-sm mb-2" aria-label="Üretim yılı ve lot" hidden></select>
                     <div class="row g-2">
                         <div class="col-md-4">
                             <label class="form-label small fw-semibold">Adet</label>
@@ -148,12 +149,12 @@
                             <th>Üretici Kodu</th>
                             <th>Ürün</th>
                             <th>Marka</th>
-                            <th>Yıl</th>
+                            <th>Üretim yılı / lot</th>
                             <th>Segment</th>
                             <th class="text-center" style="width:110px">Adet</th>
                             <th class="text-end text-nowrap">Birim fiyat</th>
                             <th class="text-end text-nowrap">Toplam (KDV dahil)</th>
-                            {% if fis.durum == 'bekliyor' %}<th class="text-center">Sil</th>{% endif %}
+                            {% if request.can_manage_records and fis.durum == 'bekliyor' %}<th class="text-center">Sil</th>{% endif %}
                         </tr>
                     </thead>
                     <tbody id="kalemTabloGovde">
@@ -162,10 +163,10 @@
                             <td><code class="text-success small">{{ kalem.stok.uretici_kodu|default:kalem.stok.stok_kodu }}</code></td>
                             <td class="fw-semibold">{{ kalem.stok.aciklama }}</td>
                             <td class="text-muted small">{{ kalem.stok.marka|default:"—" }}</td>
-                            <td class="text-muted small">{{ kalem.stok.ozel_kod1|default:"—" }}</td>
+                            <td class="text-muted small">{% if kalem.lot_numarasi %}{{ kalem.lot_yili|default:"Yıl bilinmiyor" }} · {{ kalem.lot_numarasi }}{% else %}—{% endif %}</td>
                             <td class="text-muted small">{{ kalem.stok.ozel_kod2|default:"—" }}</td>
                             <td class="text-center">
-                                {% if fis.durum == 'bekliyor' %}
+                                {% if request.can_manage_records and fis.durum == 'bekliyor' %}
                                 <form method="post" class="d-flex align-items-center justify-content-center gap-1">
                                     {% csrf_token %}
                                     <input type="hidden" name="islem" value="kalem_adet">
@@ -181,7 +182,7 @@
                             </td>
                             <td class="text-end text-nowrap">{{ kalem.kullanilan_birim_fiyat|floatformat:"-4" }} ₺</td>
                             <td class="text-end text-nowrap fw-semibold">{{ kalem.satir_toplami|floatformat:2 }} ₺</td>
-                            {% if fis.durum == 'bekliyor' %}
+                            {% if request.can_manage_records and fis.durum == 'bekliyor' %}
                             <td class="text-center">
                                 <button class="btn btn-outline-danger btn-sm py-0 px-1"
                                         onclick="kalemSil({{ kalem.pk }})"
@@ -193,7 +194,7 @@
                         </tr>
                         {% empty %}
                         <tr>
-                            <td colspan="{% if fis.durum == 'bekliyor' %}9{% else %}8{% endif %}" class="text-center text-muted py-4">
+                            <td colspan="{% if request.can_manage_records and fis.durum == 'bekliyor' %}9{% else %}8{% endif %}" class="text-center text-muted py-4">
                                 <i class="bi bi-inbox me-1"></i>Fiş boş —
                                 <a href="{% url 'erp:stok_listesi' %}">Stok listesinden ürün ekle</a>
                             </td>
@@ -212,7 +213,7 @@
                 <h6 class="mb-0 fw-bold"><i class="bi bi-pencil-square me-2"></i>Fiş Bilgileri</h6>
             </div>
             <div class="card-body">
-                {% if fis.durum == 'bekliyor' %}
+                {% if request.can_manage_records and fis.durum == 'bekliyor' %}
                 <form method="post">
                     {% csrf_token %}
                     <input type="hidden" name="islem" value="fis_guncelle">
@@ -406,6 +407,7 @@ function urunEkleKapat() {
     kalemFormSifirla();
 }
 
+let aramaLotlari = new Map();
 function stokAra() {
     const q = document.getElementById('kalemAraKodu').value.trim();
     if (q.length < 2) { alert('En az 2 karakter girin.'); return; }
@@ -425,6 +427,7 @@ function stokAra() {
             document.getElementById('kalemAraSonuclar').innerHTML = '<p class="text-muted small my-2">Sonuç bulunamadı.</p>';
             return;
         }
+        aramaLotlari = new Map(data.sonuclar.map(s => [s.pk, s.lotlar]));
         let html = '<div class="list-group list-group-flush mt-1">';
         data.sonuclar.forEach(s => {
             html += `<button type="button" class="list-group-item list-group-item-action py-2 px-2 small"
@@ -449,6 +452,12 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 function kalemSeciliYap(pk, stokKodu, ureticiKodu, aciklama, marka, gercekStok) {
+    const select = document.getElementById('kalemLot');
+    const lotlar = aramaLotlari.get(pk) || [];
+    select.hidden = !lotlar.length;
+    select.required = Boolean(lotlar.length);
+    select.replaceChildren(new Option('Üretim yılı ve lot seçin', ''));
+    lotlar.forEach(l => select.add(new Option((l.yil || 'Yıl bilinmiyor') + ' · ' + l.numara + ' · ' + Number(l.adet) + ' adet', l.pk)));
     document.getElementById('kalemStokPk').value = pk;
     document.getElementById('kalemSeciliAdi').textContent = aciklama || '—';
     document.getElementById('kalemSeciliMarka').textContent = marka || '';
@@ -462,6 +471,7 @@ function kalemSeciliYap(pk, stokKodu, ureticiKodu, aciklama, marka, gercekStok) 
 }
 
 function kalemFormSifirla() {
+    document.getElementById('kalemLot').hidden = true;
     document.getElementById('kalemAraKodu').value = '';
     document.getElementById('kalemAraArama').classList.add('d-none');
     document.getElementById('kalemAraSonuclar').innerHTML = '';
@@ -490,6 +500,8 @@ function kalemListesiniYenile() {
 function kalemEkle() {
     const stokPk = document.getElementById('kalemStokPk').value;
     if (!stokPk) { alert('Önce bir ürün seçin.'); return; }
+    const lot = document.getElementById('kalemLot');
+    if (!lot.reportValidity()) return;
     const adet = parseInt(document.getElementById('kalemAdet').value) || 1;
     const kalemNot = document.getElementById('kalemNot').value;
 
@@ -499,7 +511,7 @@ function kalemEkle() {
             'Content-Type': 'application/x-www-form-urlencoded',
             'X-CSRFToken': '{{csrf_token}}'
         },
-        body: new URLSearchParams({stok_pk: stokPk, adet, kalem_notu: kalemNot}).toString()
+        body: new URLSearchParams({stok_pk: stokPk, lot: lot.value, adet, kalem_notu: kalemNot}).toString()
     })
     .then(r => r.json())
     .then(data => {

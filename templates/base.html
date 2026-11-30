@@ -2,6 +2,7 @@
 <html lang="en" data-bs-theme="light">
 
 <head>
+    {% if not request.can_manage_records %}<style>[data-admin-action] { display: none !important; }</style>{% endif %}
     <!-- Meta Tags -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -752,7 +753,6 @@
                                     <li class="nav-item"><a class="nav-link" href="{% url 'dashboard:income_expense_report' %}"><span>Gelir/Gider Raporu</span></a></li>
                                     <li class="nav-item"><a class="nav-link" href="{% url 'dashboard:expenses_3d' %}"><span>Gider Analizi</span></a></li>
                                     <li class="nav-item"><a class="nav-link" href="{% url 'dashboard:kategoriler' %}"><span>Kategoriler</span></a></li>
-                                    <li class="nav-item"><a class="nav-link" href="{% url 'dashboard:joker_satis' %}"><span>Joker Satış Toplamları</span></a></li>
                                 </ul>
                             </div>
                         </li>

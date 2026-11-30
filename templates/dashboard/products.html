@@ -364,13 +364,13 @@
                                 <td>{{ tx.aciklama|truncatechars:50 }}</td>
                                 <td class="text-end">
                                     <div class="btn-group btn-group-sm" role="group">
-                                        <a href="{% url 'dashboard:transaction_duzenle' tx.id %}" class="btn btn-outline-primary btn-sm" title="Düzenle">
+                                        <a data-admin-action href="{% url 'dashboard:transaction_duzenle' tx.id %}" class="btn btn-outline-primary btn-sm" title="Düzenle">
                                             <i class="bi bi-pencil"></i>
                                         </a>
-                                        <form method="post" action="{% url 'dashboard:transaction_sil' tx.id %}" class="d-inline">
+                                        <form data-admin-action method="post" action="{% url 'dashboard:transaction_sil' tx.id %}" class="d-inline">
                                             {% csrf_token %}
                                             <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                                            <button type="submit" class="btn btn-outline-danger btn-sm" title="İşlemi sil"
+                                            <button data-admin-action type="submit" class="btn btn-outline-danger btn-sm" title="İşlemi sil"
                                                 onclick="return confirm('Bu işlemi silmek istediğinize emin misiniz?');">
                                                 <i class="bi bi-trash"></i>
                                             </button>
@@ -396,10 +396,10 @@
                                 <small class="text-muted">{{ tx.kasa_adi }}</small>
                             </div>
                             <div class="btn-group btn-group-sm">
-                                <a href="{% url 'dashboard:transaction_duzenle' tx.id %}" class="btn btn-outline-primary btn-sm">
+                                <a data-admin-action href="{% url 'dashboard:transaction_duzenle' tx.id %}" class="btn btn-outline-primary btn-sm">
                                     <i class="bi bi-pencil"></i>
                                 </a>
-                                <form method="post" action="{% url 'dashboard:transaction_sil' tx.id %}" class="d-inline">
+                                <form data-admin-action method="post" action="{% url 'dashboard:transaction_sil' tx.id %}" class="d-inline">
                                     {% csrf_token %}
                                     <input type="hidden" name="next" value="{{ request.get_full_path }}">
                                     <button type="submit" class="btn btn-outline-danger btn-sm"
@@ -651,13 +651,13 @@
                                     <td>{{ tx.aciklama|default:"-" }}</td>
                                     <td class="text-end">
                                         <div class="btn-group btn-group-sm" role="group">
-                                            <a href="{% url 'dashboard:transaction_duzenle' tx.id %}" class="btn btn-outline-primary btn-sm" title="Düzenle">
+                                            <a data-admin-action href="{% url 'dashboard:transaction_duzenle' tx.id %}" class="btn btn-outline-primary btn-sm" title="Düzenle">
                                                 <i class="bi bi-pencil"></i>
                                             </a>
-                                            <form method="post" action="{% url 'dashboard:transaction_sil' tx.id %}" class="d-inline">
+                                            <form data-admin-action method="post" action="{% url 'dashboard:transaction_sil' tx.id %}" class="d-inline">
                                                 {% csrf_token %}
                                                 <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                                                <button type="submit" class="btn btn-outline-danger btn-sm"
+                                                <button data-admin-action type="submit" class="btn btn-outline-danger btn-sm"
                                                     onclick="return confirm('Bu işlemi silmek istediğinize emin misiniz?');"
                                                     title="İşlemi sil">
                                                     <i class="bi bi-trash"></i>
@@ -681,8 +681,8 @@
                                     <small class="text-muted">{{ tx.tarih|date:'d.m.Y' }}</small>
                                 </div>
                                 <div class="btn-group btn-group-sm">
-                                    <a href="{% url 'dashboard:transaction_duzenle' tx.id %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-pencil"></i></a>
-                                    <form method="post" action="{% url 'dashboard:transaction_sil' tx.id %}" class="d-inline">
+                                    <a data-admin-action href="{% url 'dashboard:transaction_duzenle' tx.id %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-pencil"></i></a>
+                                    <form data-admin-action method="post" action="{% url 'dashboard:transaction_sil' tx.id %}" class="d-inline">
                                         {% csrf_token %}
                                         <input type="hidden" name="next" value="{{ request.get_full_path }}">
                                         <button type="submit" class="btn btn-outline-danger btn-sm" onclick="return confirm('Silmek istediğinize emin misiniz?');"><i class="bi bi-trash"></i></button>

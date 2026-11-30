@@ -8,6 +8,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_date
 
 from .models import CikmaLastik
+from .record_permissions import can_manage_records as can_manage_admin_note
 from .utils import create_turkish_search_variants, format_tire_size
 
 
@@ -15,14 +16,6 @@ FILTER_KEYS = (
     'id', 'marka', 'ebat', 'mevsim', 'arac_tipi', 'depo_konumu',
     'tarih', 'baslangic_tarihi', 'bitis_tarihi',
 )
-
-
-def can_manage_admin_note(user):
-    """Match the dashboard admin role without granting access to managers."""
-    if not user.is_authenticated or not user.is_active:
-        return False
-    profile = getattr(user, 'userprofile', None)
-    return user.is_superuser or user.is_staff or bool(profile and profile.is_admin())
 
 
 def inventory_scope(user, is_guest=False):

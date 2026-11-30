@@ -14,11 +14,7 @@
         <small class="text-info">
             <i class="bi bi-info-circle me-1"></i>
             Mevcut Rol: <strong>
-                {% if user.is_superuser or user.is_staff or user_profile.role == 'admin' %}
-                    Admin
-                {% else %}
-                    Yönetici
-                {% endif %}
+                {{ user_profile.get_role_display }}
             </strong>
         </small>
     </div>
@@ -70,7 +66,7 @@
                                 <td>{{ user.first_name }} {{ user.last_name }}</td>
                                 <td>{{ user.email|default:"-" }}</td>
                                 <td>
-                                    {% if user.is_superuser or user.is_staff or user.userprofile.role == 'admin' %}
+                                    {% if user.userprofile.role == 'admin' %}
                                         <span class="badge bg-danger">Admin</span>
                                     {% elif user.userprofile.role == 'misafir' %}
                                         <span class="badge bg-warning">Misafir</span>
@@ -115,39 +111,7 @@
                 <h5 class="card-title mb-0">Yetki Bilgisi</h5>
             </div>
             <div class="card-body">
-                <div class="alert alert-warning" role="alert">
-                    <i class="bi bi-exclamation-triangle me-2"></i>
-                    <strong>Yönetici Rolü:</strong> Bu sayfada kullanıcı oluşturma ve yönetme yetkiniz bulunmamaktadır. 
-                    Sadece admin kullanıcıları bu işlemleri gerçekleştirebilir.
-                </div>
-                <div class="row">
-                    <div class="col-md-6">
-                        <div class="card border-0 bg-light">
-                            <div class="card-body text-center">
-                                <i class="bi bi-person-check text-success" style="font-size: 2rem;"></i>
-                                <h6 class="mt-2">Mevcut Yetkileriniz</h6>
-                                <ul class="list-unstyled text-start mt-3">
-                                    <li><i class="bi bi-check-circle text-success me-2"></i>Sipariş görüntüleme</li>
-                                    <li><i class="bi bi-check-circle text-success me-2"></i>Rapor görüntüleme</li>
-                                    <li><i class="bi bi-check-circle text-success me-2"></i>Dashboard erişimi</li>
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-6">
-                        <div class="card border-0 bg-light">
-                            <div class="card-body text-center">
-                                <i class="bi bi-person-x text-danger" style="font-size: 2rem;"></i>
-                                <h6 class="mt-2">Kısıtlı Yetkiler</h6>
-                                <ul class="list-unstyled text-start mt-3">
-                                    <li><i class="bi bi-x-circle text-danger me-2"></i>Kullanıcı oluşturma</li>
-                                    <li><i class="bi bi-x-circle text-danger me-2"></i>Kullanıcı yönetimi</li>
-                                    <li><i class="bi bi-x-circle text-danger me-2"></i>Rol değiştirme</li>
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                <p class="mb-0">Yönetici olarak iş kayıtlarını görüntüleyebilir ve yeni kayıt ekleyebilirsiniz. Kayıt düzenleme, silme ve kullanıcı yönetimi Admin yetkisi gerektirir.</p>
             </div>
         </div>
     </div>
@@ -194,7 +158,7 @@
                         <div class="col-md-6 mb-3">
                             <label for="role" class="form-label">Rol</label>
                             <select class="form-select" id="role" name="role">
-                                <option value="yonetici" selected>Yönetici</option>
+                                <option value="yonetici" selected>Yönetici — görüntüleme ve ekleme</option>
                                 <option value="admin">Admin</option>
                                 <option value="misafir">Misafir</option>
                             </select>

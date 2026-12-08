@@ -416,7 +416,7 @@ def _onizleme_eslesir(urun, marka, mevsim, min_dot):
     return not min_dot or not yil or yil.group() >= min_dot
 
 
-def _yerel_stok(ebat, marka):
+def yerel_stok_eslesmeleri(ebat, marka="", *, tam_ebat=False):
     # Ebat yalnızca açıklamada veya stok kodunda yer alabiliyor.
     ayirici = r"[\s/-]*"
     jant_ayirici = r"\s*(?:Z?R|[/ -])?\s*"
@@ -427,7 +427,8 @@ def _yerel_stok(ebat, marka):
     if not parcalar:
         return []
     en, oran, jant, ek = map(re.escape, parcalar.groups())
-    desen = rf"(^|[^0-9]){en}{ayirici}{oran}{jant_ayirici}{jant}{ek}([^0-9.]|$)"
+    son = r"([^0-9A-Z.]|$)" if tam_ebat else r"([^0-9.]|$)"
+    desen = rf"(^|[^0-9]){en}{ayirici}{oran}{jant_ayirici}{jant}{ek}{son}"
     stoklar = StokKart.objects.filter(
         Q(aciklama__iregex=desen) | Q(stok_kodu__iregex=desen),
         durum=StokDurum.AKTIF, gercek_stok__gt=0,
@@ -461,7 +462,7 @@ def stok_api(request):
     min_dot = request.GET.get("min_dot", "").strip()
     urunler = [
         {k: getattr(u, k) for k in ("model", "marka", "mevsim", "dot", "adet", "satis_fiyati")}
-        for u in _yerel_stok(ebat, marka)
+        for u in yerel_stok_eslesmeleri(ebat, marka)
         if _onizleme_eslesir(u, "", mevsim, min_dot)
     ]
     response = JsonResponse({"para_birimi": "TRY", "urunler": urunler})
@@ -479,7 +480,7 @@ def _arama_akisi(request, sorgu):
         return json.dumps(veri, ensure_ascii=False) + "\n"
 
     def akit():
-        yerel = _yerel_stok(ebat, sorgu[1])
+        yerel = yerel_stok_eslesmeleri(ebat, sorgu[1])
         secilen = [u for u in yerel if _onizleme_eslesir(u, "", mevsim, min_dot)]
         yield satir({"basladi": True, "yerel_html": render_to_string(
             "karsilastirma/_yerel_stok.html", {"yerel_stok": secilen, "onizleme": True}
@@ -607,7 +608,7 @@ class SonuclarView(AbonelikGerekli, View):
                 key = s.marka.lower().strip()
                 if key not in _marka_dict:
                     _marka_dict[key] = s.marka
-        yerel_stok = _yerel_stok(ebat, marka)
+        yerel_stok = yerel_stok_eslesmeleri(ebat, marka)
         marka_listesi = sorted(set(_marka_dict.values()) | {u.marka for u in yerel_stok if u.marka})
 
         # İskonto bilgilerini dict olarak hazırla: {toptanci_adi: iskonto_metni}

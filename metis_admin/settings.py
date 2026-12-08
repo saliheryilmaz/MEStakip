@@ -9,6 +9,7 @@ import os
 # Load environment variables from .env file
 from dotenv import load_dotenv
 load_dotenv()
+WHEEL_SIZE_API_KEY = os.getenv("WHEEL_SIZE_API_KEY", "").strip()
 
 MESBUL_STOK_TOKEN = os.getenv("MESBUL_STOK_TOKEN", "").strip()
 

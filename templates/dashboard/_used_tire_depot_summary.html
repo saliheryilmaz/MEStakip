@@ -1,12 +1,8 @@
 {% if not is_misafir %}
-<section class="depot-control mb-4" aria-labelledby="depotControlTitle">
-    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-        <h2 id="depotControlTitle" class="h6 mb-0"><i class="bi bi-box-seam me-2" aria-hidden="true"></i>Depo Kontrolü</h2>
-        <span class="small text-muted">Aktif stok · Çıktı / Depolandı</span>
-    </div>
+<section id="depotControl" class="collapse border-bottom" aria-label="Depo dağılımı">
     <div class="table-responsive depot-summary-scroll">
         <table class="table table-sm table-hover align-middle mb-0" id="depotSummary">
-            <caption class="caption-top small">Depo dağılımı · Seçili ID, marka, ebat, mevsim ve tarih filtreleri</caption>
+            <caption class="caption-top small">Aktif stok · Çıktı / Depolandı</caption>
             <thead><tr><th scope="col">Depo</th><th scope="col" class="text-end">Kayıt</th><th scope="col" class="text-end">Lastik adedi</th></tr></thead>
             <tbody>
                 {% for depot in depot_rows %}

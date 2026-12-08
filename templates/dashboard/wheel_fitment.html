@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+{% block title %}Araç Ebat Rehberi - MesDia{% endblock %}
+{% block extra_css %}
+<style>
+.fit-guide { max-width: 70rem; margin-inline: auto; }
+.fit-hero { border-radius: 1rem; background: linear-gradient(115deg,#162d48,#145450); color: white; padding: clamp(1.25rem,3vw,2.2rem); }
+.fit-hero h1 { color: white; letter-spacing: -.025em; }
+.fit-hero p { color: #def5ef; margin: 0; }
+.fit-region { display: inline-flex; align-items: center; gap: .4rem; font-size: .8rem; margin-bottom: .65rem; }
+.fit-stock { display: grid; gap: .65rem; }
+.fit-size { border: 1px solid var(--bs-border-color); border-radius: .75rem; padding: .8rem 1rem; }
+.fit-size.available { border-inline-start: 4px solid var(--bs-success); }
+.fit-size-head, .fit-product { display: flex; align-items: baseline; justify-content: space-between; gap: .65rem; flex-wrap: wrap; }
+.fit-size summary { cursor: pointer; }
+.fit-product { padding-block: .6rem; border-top: 1px solid var(--bs-border-color); }
+.fit-product a { overflow-wrap: anywhere; }
+.fit-stock details { margin-top: .5rem; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="fit-guide">
+    <header class="fit-hero mb-3">
+        <span class="fit-region"><i class="bi bi-globe-europe-africa" aria-hidden="true"></i> Avrupa pazarı</span>
+        <h1 class="h2 fw-bold">Araç Ebat Rehberi</h1>
+        <p>Aracı seçin, ön ve arka lastik ölçülerini Meslas stoklarıyla karşılaştırın.</p>
+    </header>
+    <form method="get" id="fitment-form" class="card mb-4">
+        <div class="card-body row g-3 m-0 pt-1 pb-3">
+            {% for field in fields %}
+            <div class="col-12 col-sm-6 col-lg-3">
+                <label class="form-label" for="fit-{{ field.key }}">{{ field.label }}</label>
+                <select class="form-select" name="{{ field.key }}" id="fit-{{ field.key }}" {% if field.disabled %}disabled{% endif %}>
+                    <option value="">{% if field.disabled %}—{% elif field.options %}Seçin{% else %}Avrupa kaydı yok{% endif %}</option>
+                    {% for value, label in field.options %}
+                    <option value="{{ value }}" {% if value == field.choice %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% empty %}
+            <div class="col"><strong>Araç seçimi</strong></div>
+            {% endfor %}
+            <noscript><button type="submit" class="btn btn-primary">Devam et</button></noscript>
+        </div>
+    </form>
+    {% if error %}
+    <div role="alert" class="alert alert-warning">{{ error }} <a class="alert-link" href="{{ request.get_full_path }}">Tekrar dene</a></div>
+    {% elif searched %}
+        {% for vehicle in vehicles %}
+        <section class="card mb-3">
+            <div class="card-header py-3">
+                <h2 class="h5 mb-1">{{ vehicle.make.name }} {{ vehicle.model.name }}</h2>
+                <span class="small text-body-secondary">{{ vehicle.generation.name }} · {{ vehicle.name }} · {{ request.GET.year }}</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead><tr><th>Donanım</th><th>Ön lastik</th><th>Arka lastik</th></tr></thead>
+                    <tbody>
+                    {% for pair in vehicle.wheels %}
+                    <tr>
+                        <td>{% if pair.is_stock %}<span class="badge text-bg-primary">Orijinal (OE)</span>{% else %}Alternatif{% endif %}</td>
+                        <td class="fw-semibold text-nowrap">{% firstof pair.front.tire_full pair.front.tire "—" %}</td>
+                        <td class="fw-semibold text-nowrap">{% firstof pair.rear.tire_full pair.rear.tire "—" %}</td>
+                    </tr>
+                    {% empty %}<tr><td colspan="3">Bu versiyon için ebat bilgisi bulunamadı.</td></tr>{% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        {% empty %}<p>Seçtiğiniz versiyon için Avrupa kataloğunda ebat kaydı bulunamadı.</p>{% endfor %}
+        {% if inventory %}
+        <section class="card mb-3" aria-labelledby="fit-stock-heading">
+            <div class="card-body">
+                <h2 class="h5 fw-bold" id="fit-stock-heading"><i class="bi bi-shop me-2" aria-hidden="true"></i>Meslas Otomotiv stokları</h2>
+                <p class="small text-body-secondary">DİA’daki eldeki adetler ve birim nakit satış fiyatları. Ürünler lastik ebadına göre eşleştirilir.</p>
+                <div class="fit-stock">
+                {% for item in inventory %}
+                    <div class="fit-size {% if item.products %}available{% endif %}">
+                        <div class="fit-size-head">
+                            <strong>{{ item.size }}</strong>
+                            <a class="small" href="{% url 'mesbul:index' %}?ebat={{ item.size|urlencode }}">MesBul’da ara <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                        </div>
+                        {% if item.products %}
+                        <details {% if forloop.first %}open{% endif %}>
+                            <summary class="small fw-semibold">{{ item.quantity|floatformat:"-4" }} adet · {{ item.products|length }} stok kartı</summary>
+                            {% for product in item.products %}
+                            <div class="fit-product">
+                                <a href="{% url 'erp:stok_detay' product.pk %}">{{ product.model }}</a>
+                                <span class="small">{{ product.adet|floatformat:"-4" }} adet · {% if product.satis_fiyati %}{{ product.satis_fiyati|floatformat:"2g" }} ₺ / adet{% else %}Fiyat girilmemiş{% endif %}</span>
+                            </div>
+                            {% endfor %}
+                        </details>
+                        {% else %}<span class="small text-body-secondary">Pozitif stok kaydı yok</span>{% endif %}
+                    </div>
+                {% endfor %}
+                </div>
+            </div>
+        </section>
+        {% elif vehicles %}
+        <p class="small text-body-secondary">Bu katalog sonucu için yerel stok eşleştirmesi yapılamadı.</p>
+        {% endif %}
+        <p class="small text-body-secondary">Montaj öncesinde ölçüleri ve yük/hız endekslerini araç etiketiyle doğrulayın.</p>
+    {% endif %}
+    <p class="small text-body-secondary">Veri kaynağı · <a href="https://www.wheel-size.com/">Wheel-Size</a></p>
+</div>
+<script>
+document.getElementById('fitment-form').addEventListener('change', function (event) {
+    const selects = Array.from(this.querySelectorAll('select'));
+    for (const select of selects.slice(selects.indexOf(event.target) + 1)) select.disabled = true;
+    this.requestSubmit();
+});
+</script>
+{% endblock %}

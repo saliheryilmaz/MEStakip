@@ -36,7 +36,7 @@ class AramaAkisiTest(TestCase):
         ]:
             views.StokKart.objects.create(stok_kodu=code, aciklama=desc, gercek_stok=qty,
                                           durum=status, mevsim="Yazlık", ozel_kod1="2026")
-        self.assertEqual([u.adet for u in views._yerel_stok("2055516", "")], [4])
+        self.assertEqual([u.adet for u in views.yerel_stok_eslesmeleri("2055516", "")], [4])
         bekle = Event()
         self.addCleanup(bekle.set)
         urun = LastikUrun("Test", "1", "Marka", "Test model", 1000, 2, "2026", "Yaz")

@@ -22,7 +22,7 @@
         <div class="mesbul-size">
             <label for="mesbul-ebat" class="visually-hidden">Lastik ebadı</label>
             <i class="bi bi-search mesbul-size-icon" aria-hidden="true"></i>
-            <input class="form-control" id="mesbul-ebat" name="ebat" placeholder="205/55R16" autocomplete="off" required>
+            <input class="form-control" id="mesbul-ebat" name="ebat" value="{{ request.GET.ebat|slice:":32" }}" placeholder="205/55R16" autocomplete="off" required>
         </div>
 
         <fieldset class="mesbul-filter-group">

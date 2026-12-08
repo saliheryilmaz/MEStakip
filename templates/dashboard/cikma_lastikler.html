@@ -6,9 +6,11 @@
 
 {% block extra_css %}
 <style>
-.depot-control { border-block: 1px solid var(--bs-border-color); padding: 16px 0; }
-.depot-summary-scroll { max-height: 300px; }
-#depotSummary { table-layout: fixed; }
+.depot-summary-scroll { max-height: min(18rem, 45vh); overflow: auto; }
+.depot-toggle { min-height: 44px; }
+.depot-toggle[aria-expanded="true"] .bi-chevron-down { transform: rotate(180deg); }
+.depot-toggle .bi-chevron-down { display: inline-block; }
+#depotSummary { table-layout: fixed; width: 100%; min-width: 0; }
 #depotSummary th, #depotSummary td { white-space: normal !important; overflow-wrap: anywhere; min-width: 0; letter-spacing: 0; }
 #depotSummary th { text-transform: none; }
 #depotSummary th:first-child { width: 56%; overflow-wrap: anywhere; }
@@ -597,14 +599,20 @@
 </div>
 
 <!-- Main Content Section -->
-{% include 'dashboard/_used_tire_depot_summary.html' %}
 <div class="card">
     <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
         <div>
             <h6 class="card-title mb-1">Çıkma Lastik Listesi</h6>
             <div class="small depot-stock-total" id="filteredStockTotal">{{ stats.toplam_kayit }} kayıt · <strong>{{ stats.toplam_adet }} lastik</strong>{% if filters.depo_konumu %} · {{ filters.depo_konumu }}{% endif %}</div>
         </div>
-        <div class="d-flex gap-2">
+        <div class="d-flex align-items-center gap-2">
+            {% if not is_misafir %}
+            <button type="button" class="btn btn-outline-secondary btn-sm depot-toggle" data-bs-toggle="collapse"
+                    data-bs-target="#depotControl" aria-controls="depotControl" aria-expanded="false">
+                <i class="bi bi-box-seam me-1" aria-hidden="true"></i>Depo Kontrolü
+                <i class="bi bi-chevron-down ms-1" aria-hidden="true"></i>
+            </button>
+            {% endif %}
             <a href="{% url 'dashboard:export_cikma_lastikler_excel' %}{% if filter_query_string %}?{{ filter_query_string }}{% endif %}"
                class="btn btn-warning btn-sm d-none d-md-inline-block">
                 <i class="bi bi-file-earmark-excel me-1"></i>
@@ -613,6 +621,7 @@
         </div>
     </div>
     
+    {% include 'dashboard/_used_tire_depot_summary.html' %}
     <!-- Desktop Table View -->
     <div class="card-body p-0 desktop-table-view">
         <div class="table-responsive" style="overflow-x: auto;">

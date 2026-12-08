@@ -4,6 +4,7 @@ services:
       context: .
       dockerfile: Dockerfile
     environment:
+      WHEEL_SIZE_API_KEY: ${WHEEL_SIZE_API_KEY:-}
       SECRET_KEY: ${SECRET_KEY:?}
       DEBUG: ${DEBUG:-False}
       ALLOWED_HOSTS: ${ALLOWED_HOSTS:?}

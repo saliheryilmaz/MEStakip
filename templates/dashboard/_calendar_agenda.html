@@ -1,0 +1,9 @@
+{% for event in events %}
+<details class="planner-entry">
+    <summary><time>{{ event.time|time:"H:i" }}</time> <strong>{{ event.title }}</strong></summary>
+    {% if event.description %}<p>{{ event.description|linebreaksbr }}</p>{% endif %}
+    {% if event.location %}<p>{{ event.location }}</p>{% endif %}
+    {% if event.recurring %}<p>{{ event.get_recurrence_display }}</p>{% endif %}
+    <small class="text-body-secondary">{{ event.date|date:"j F Y" }} · {{ event.duration }} dk</small>
+</details>
+{% empty %}<p class="text-body-secondary mb-0">Bu güne kayıtlı etkinlik yok.</p>{% endfor %}

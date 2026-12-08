@@ -1,5 +1,5 @@
 from django.urls import path
-from . import markets, views, otel_views
+from . import markets, views, otel_views, wheel_fitment
 
 app_name = 'dashboard'
 
@@ -64,7 +64,8 @@ urlpatterns = [
     path('cikma-lastikler/<int:lastik_id>/sat/', views.cikma_lastik_sat, name='cikma_lastik_sat'),
     path('satilan-cikma-lastikler/', views.satilan_cikma_lastikler, name='satilan_cikma_lastikler'),
     path('lastik-karsilastirma/', views.lastik_karsilastirma, name='lastik_karsilastirma'),
-    path('api/oe-tire-data/', views.get_oe_tire_data, name='get_oe_tire_data'),
+    path('arac-ebat-rehberi/', wheel_fitment.lookup, name='wheel_fitment'),
+    path('api/oe-tire-data/', wheel_fitment.get_oe_tire_data, name='get_oe_tire_data'),
     path('api/events/create/', views.create_event, name='create_event'),
     path('api/events/', views.get_events, name='get_events'),
     path('api/finance/overview/', views.finance_overview, name='finance_overview'),

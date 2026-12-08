@@ -508,21 +508,63 @@
         .navbar-markets .market-label { font-size: .75rem; color: var(--bs-secondary-color); }
         .navbar-markets strong { font-size: .95rem; font-variant-numeric: tabular-nums; }
         .navbar-markets small { font-size: .72rem; color: var(--bs-secondary-color); }
+        .header-tools {
+            display: flex;
+            align-items: center;
+            gap: .125rem;
+            margin-inline-start: auto;
+            min-width: 0;
+            max-width: 100%;
+            padding: 2px;
+            border: 1px solid var(--bs-border-color);
+            border-radius: .875rem;
+            background: var(--bs-body-bg);
+        }
+        .header-tools .header-action {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 2.25rem;
+            height: 2.25rem;
+            padding: 0;
+            border: 0;
+            border-radius: .625rem;
+            color: var(--bs-body-color);
+        }
+        .header-tools .header-action:hover,
+        .header-tools .header-action:focus-visible { background: var(--bs-tertiary-bg); }
+        .header-identity {
+            display: flex;
+            align-items: center;
+            gap: .45rem;
+            min-width: 0;
+            margin-inline-start: .125rem;
+            padding-inline: .625rem .375rem;
+            border-inline-start: 1px solid var(--bs-border-color);
+            color: var(--bs-emphasis-color);
+            font-size: .875rem;
+            font-weight: 650;
+        }
+        .header-initial {
+            display: grid;
+            place-items: center;
+            flex: none;
+            width: 1.75rem;
+            height: 1.75rem;
+            border-radius: 50%;
+            background: var(--bs-primary-bg-subtle);
+            color: var(--bs-primary-text-emphasis);
+        }
+        .header-username { max-width: min(16ch, 20vw); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .header-tools .navbar-logout { width: auto; gap: .35rem; padding-inline: .5rem; font-size: .825rem; }
         @media (max-width: 767.98px) {
             .admin-wrapper > .admin-header,
             .admin-header .navbar { height: auto; }
-
             .admin-header .navbar { padding-block: 0; }
             .admin-header .navbar > .container-fluid { padding: 2px 8px; }
             .navbar-markets, .admin-header [data-theme-toggle] { display: none; }
-            .navbar-markets + .navbar-nav .navbar-logout {
-                display: inline-flex; align-items: center; min-height: 44px;
-                padding-inline: .35rem;
-            }
-            .navbar-markets + .navbar-nav > button {
-                width: 44px; height: 44px; min-width: 0;
-                margin: 0 !important; padding: 0;
-            }
+            .header-tools .header-action { min-width: 44px; min-height: 44px; }
+            .header-username { max-width: 36vw; }
         }
     </style>
     <style>
@@ -557,37 +599,27 @@
                         <small>Piyasa verileri yükleniyor…</small>
                     </section>
                     {% endif %}
-                    <!-- Right Side Icons -->
-                    <div class="navbar-nav flex-row align-items-center ms-auto">
-                        <!-- Theme Toggle -->
-                        <button class="btn btn-outline-secondary me-2 border-0" type="button" data-theme-toggle
-                            data-bs-toggle="tooltip" data-bs-placement="bottom" title="Toggle theme">
-                            <i class="bi bi-sun-fill"></i>
+                    <div class="header-tools" role="group" aria-label="Hesap ve görünüm">
+                        <button class="btn header-action" type="button" data-theme-toggle
+                            data-bs-toggle="tooltip" data-bs-placement="bottom" title="Temayı değiştir" aria-label="Temayı değiştir">
+                            <i class="bi bi-sun-fill" aria-hidden="true"></i>
                         </button>
-
-                        <!-- Fullscreen Toggle (Gizli mobilde) -->
-                        <button class="btn btn-outline-secondary me-2 border-0 d-none d-md-block" type="button" data-fullscreen-toggle
-                            data-bs-toggle="tooltip" data-bs-placement="bottom" title="Toggle fullscreen">
-                            <i class="bi bi-arrows-fullscreen icon-hover"></i>
+                        <button class="btn header-action d-none d-md-inline-flex" type="button" data-fullscreen-toggle
+                            data-bs-toggle="tooltip" data-bs-placement="bottom" title="Tam ekran" aria-label="Tam ekran">
+                            <i class="bi bi-arrows-fullscreen" aria-hidden="true"></i>
                         </button>
-
-                        <!-- Notifications -->
-                        <button class="btn btn-outline-secondary me-2 position-relative border-0" type="button" data-bs-toggle="modal" data-bs-target="#notificationModal">
-                            <i class="bi bi-bell"></i>
-                            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" id="notificationBadge" style="display: none;">
-                                0
-                            </span>
+                        <button class="btn header-action position-relative" type="button" data-bs-toggle="modal" data-bs-target="#notificationModal" aria-label="Bildirimler">
+                            <i class="bi bi-bell" aria-hidden="true"></i>
+                            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" id="notificationBadge" style="display: none;">0</span>
                         </button>
-
-                        <!-- User Info & Logout -->
                         {% if user.is_authenticated %}
-                        <div class="d-flex align-items-center">
-                            <span class="text-body d-none d-md-inline me-2">{{ user.username }}</span>
-                            <a href="{% url 'dashboard:logout' %}" class="navbar-logout btn btn-outline-secondary btn-sm">
-                                <i class="bi bi-box-arrow-right me-1"></i>
-                                Çıkış
-                            </a>
+                        <div class="header-identity" title="{{ user.username }}">
+                            <span class="header-initial" aria-hidden="true">{{ user.username|first|upper }}</span>
+                            <span class="header-username">{{ user.username }}</span>
                         </div>
+                        <a href="{% url 'dashboard:logout' %}" class="btn header-action navbar-logout">
+                            <i class="bi bi-box-arrow-right" aria-hidden="true"></i> Çıkış
+                        </a>
                         {% else %}
                         <a href="{% url 'dashboard:login' %}" class="btn btn-primary d-none d-md-flex">
                             <i class="bi bi-box-arrow-in-right me-1"></i>
@@ -759,6 +791,11 @@
                         <!-- Diğer -->
                         <li class="nav-item mt-3">
                             <small class="text-muted px-3 text-uppercase fw-bold">Diğer</small>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.resolver_match.url_name == 'wheel_fitment' %}active{% endif %}" href="{% url 'dashboard:wheel_fitment' %}">
+                                <i class="bi bi-car-front"></i><span>Araç Ebat Rehberi</span>
+                            </a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link {% if request.resolver_match.url_name == 'quotations' %}active{% endif %}" href="{% url 'dashboard:quotations' %}">
